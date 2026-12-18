@@ -7,9 +7,9 @@ Java 21 and Spring Boot form a modular monolith with one PostgreSQL database. Th
 | API | Spring Web, Maven | JSON endpoints and repeatable builds |
 | UI | React, Vite, Tailwind CSS | Fast local iteration with a same-origin API proxy |
 | Storage | PostgreSQL, Spring JDBC, Flyway | Explicit batch SQL, transactions and versioned schema |
-| Imports | Apache Commons CSV and JDBC batches, planned | Stream rows with bounded memory |
+| Imports | Apache Commons CSV and Spring JDBC | Cap each file at 16 MiB and use transactional row inserts |
 | Testing | JUnit, MockMvc, real PostgreSQL | Verify API responses and SQL together |
-| Delivery | Docker Compose for local DB, GitHub Actions and Render planned | Reproducible checks and hosted samples |
+| Delivery | System PostgreSQL 17, optional Compose, GitHub Actions and Render planned | Reproducible checks and hosted samples |
 
 ## Data flow
 
@@ -23,7 +23,7 @@ Local synthetic CSVs → validate and stage → immutable source events
                                          review history
 ~~~
 
-Local imports run as a Spring Boot batch command outside the web request lifecycle. Process ordered payment groups in bounded batches. Publish a run only after all checks pass. A failed run leaves the previous snapshot available. The hosted demo uses precomputed sample runs and permits scenario selection and isolated review notes only.
+The local CLI and opt-in multipart endpoint share CsvImport. Browser uploads run synchronously, with temporary files removed after handling. Process ordered payment groups in bounded batches. Publish a run only after all checks pass. A failed run leaves the previous snapshot available. The hosted demo uses precomputed sample runs and permits scenario selection and isolated review notes only.
 
 ## Persistence model
 
@@ -44,4 +44,3 @@ Scope all business keys and reads by workspace. Use database BIGINT and Java lon
 - Disable import routes in hosted mode. Limit local file sizes and row counts, escape spreadsheet formula prefixes in CSV exports and keep raw rows out of logs.
 - Store secrets outside Git. Avoid customer identifiers entirely. No external model receives transaction data. Codex assists development, while reproducible rules determine every financial result.
 - Before a real pilot, assess access controls, retention, data residency, audit integrity and bank-specific integration requirements. The demo does not establish production readiness.
-

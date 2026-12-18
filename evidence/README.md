@@ -26,3 +26,13 @@ Codex (GPT-6 per session description, effort setting unavailable) updated the pl
 The initial database connection timed out on port 55432. A separate local PostgreSQL 19 cluster on 55433 allowed Flyway V1 and Maven package to pass with one test, zero failures. Vite built after retrying outside the filesystem sandbox. HTTP checks returned 200 for the page and JSX module. The proxied API returned the zero-prefixed RRN, 240000 paise and two ordered events. Compose with PostgreSQL 17 and browser rendering remain unverified.
 
 For later sessions record the visible model and effort, why they fit, task summary, linked artifact, verification result and any correction. Prefer lower effort for routine edits and reserve deeper review for ambiguous matching or financial invariants. Keep a sanitized prompt excerpt and a commit or CI link where available. Do not claim a setting that was only planned.
+
+## Day 2 · 17 December 2026
+
+Codex (GPT-6 per session description, effort setting unavailable) switched to system Java 21, Maven 3.9.11 and PostgreSQL 17.12. A separate application role owns development and test databases. Windows stores its encrypted credential outside Git.
+
+The first ingestion test failed compilation before CsvImport existed. A malformed header then exposed three staged import records inside an enclosing test transaction. A savepoint fixed that failure. Maven verify passed against reconx_test with replay, reordered input, rollback, provenance counts and paise totals. Vite production build passed. The CLI accepted six events, identified one repeat and rejected one negative amount in the curated fixture. The generated ten-attempt batch added thirty events. These results measure ingestion only. Matching and throughput tests remain pending.
+
+## Day 2 frontend · 18 December 2026
+
+Codex (GPT-6 per session description, effort setting unavailable) connected React to the same importer used by the CLI. Fixed multipart builder chaining after a test compile failure. Four Maven tests passed, including upload, replay, malformed submission and filtered search. Vite built successfully. The old API returned 404 before restart. The browser then showed 38 rows, 36 accepted, one repeated and one rejected. Verified file coverage in history and adjusted the narrow table container to scroll internally.

@@ -1,0 +1,4 @@
+P1 has consistent success evidence. L1 repeats on ledger line 4.
+P2 has a switch timeout and pending network evidence.
+Ledger line 5 has an invalid amount and makes ledger coverage incomplete.
+Six unique events. Ledger debit total 250000 paise.

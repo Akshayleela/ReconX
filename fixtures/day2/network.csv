@@ -1,0 +1,3 @@
+event_id,payment_id,rrn,occurred_at,amount_paise,currency,outcome,failure_reason
+N1,P1,0001,2026-03-10T10:00:02+05:30,240000,INR,CREDIT_CONFIRMED,
+N2,P2,0002,2026-03-10T10:01:02+05:30,10000,INR,PENDING,

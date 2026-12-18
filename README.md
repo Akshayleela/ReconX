@@ -4,22 +4,36 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 1 of 12** — Java 21, Spring Boot, React (JavaScript) and PostgreSQL. The initial read-only sample checks database connectivity and displays payment events. Matching and CSV imports are planned for days 2–3. The first release will run on synthetic INR transactions. Never upload bank or customer data to the demo.
+**Day 2 of 12** — The dashboard and CLI share the same synthetic INR importer. Matching is planned for Day 3.
 
-## Run Day 1 locally
+## Run locally on Windows
 
-Use JDK 21, Maven 3.9, Node.js 22.12+ with npm and Docker Compose v2. Start in the repo root. Use a dedicated development database. Flyway creates and seeds two demo tables on startup, including during integration tests.
+Use system Java 21, Maven 3.9, PostgreSQL 17 on localhost port 5432 and Node.js 22.12+ with npm. Run from the repository root in a fresh PowerShell 7 window. Use synthetic data only.
 
-In PowerShell, set a local password and keep this terminal open. Reuse the same password with the existing database volume.
+On a new machine, create the non-admin login reconx and databases reconx and reconx_test owned by it. Save the login once using the following command. Skip this step if already configured. The credential is encrypted for your Windows account. An explicit RECONX_DB_PASSWORD overrides it.
 
 ```powershell
-$env:RECONX_DB_PASSWORD = Read-Host "Local database password" -MaskInput
-docker compose up -d --wait db
-mvn -f backend/pom.xml verify
-mvn -f backend/pom.xml spring-boot:run
+Get-Credential -UserName reconx -Message "Application login" | Export-Clixml "$env:LOCALAPPDATA\ReconX-db.xml"
 ```
 
-In a second terminal from the repo root run
+Flyway migrates reconx_test during verification and reconx during import or startup. Reserve the test database for automated tests.
+
+```powershell
+./reconx.ps1 verify
+./reconx.ps1 import
+./reconx.ps1 serve
+```
+
+To generate an additional deterministic batch, run these commands after verification. Choose a new output directory for each generation. Every fifth attempt is pending. The expected.csv labels stay separate from the importer.
+
+```powershell
+./generate-fixtures.ps1 -Count 10 -Folder synthetic-batch
+./reconx.ps1 import synthetic-batch
+```
+
+The importer reads coverage.properties and three CSVs as a single transaction. Missing files, malformed CSV syntax or incorrect headers abort the batch. Invalid values are recorded in import_rows and mark coverage incomplete. Matching file hashes and coverage declarations skip replay. Limits are 16 MiB and 100,000 rows per CSV. Use one physical line per event. The bundled example should yield six events, one repeat and one reject.
+
+In a second terminal run
 
 ```powershell
 npm.cmd --prefix frontend ci
@@ -27,9 +41,7 @@ npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run dev
 ```
 
-Open [ReconX](http://127.0.0.1:5173) or the URL printed by Vite. The [sample API](http://127.0.0.1:8080/api/sample) should return two events and 240000 paise. Vite proxies /api to port 8080. Stop each app with Ctrl+C and run `docker compose stop` from the first terminal.
-
-With an existing PostgreSQL installation, skip Compose and set RECONX_DB_URL to a dedicated JDBC database URL. The login is reconx. The default URL is jdbc:postgresql://127.0.0.1:55432/reconx.
+Open [ReconX](http://127.0.0.1:5173) or the URL Vite prints. Open Import files and select ledger.csv, switch.csv, network.csv and coverage.properties together. Replaying the same batch adds no rows. In Import history, click a file number for line-level reasons. Transactions searches payment IDs, event IDs and RRNs across accepted events. Counts describe imported rows, not financial discrepancies. Refresh after CLI imports. The [dashboard API](http://127.0.0.1:8080/api/dashboard) shows source counts. Stop the servers with Ctrl+C. Optional Compose users can override RECONX_DB_URL for runtime. Tests use the system database on 5432.
 
 ## The first case to try
 
@@ -55,5 +67,4 @@ The dashboard will separate disputed principal, possible delay compensation and 
 | [Codex evidence log](evidence/README.md) | Lifecycle artifacts, model choices and evidence still needed |
 | [Contributor instructions](AGENTS.md) | Engineering and data handling rules |
 
-The proposed public demo uses preloaded scenarios. A downloadable local release will support synthetic CSV imports. No banking credentials, payment initiation, automated refunds or live NPCI integration are planned.
-
+The proposed public demo uses preloaded scenarios. The local serve command enables browser imports. Leave reconx.upload disabled in hosted environments. No banking credentials, payment initiation, automated refunds or live NPCI integration are planned.

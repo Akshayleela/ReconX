@@ -1,0 +1,129 @@
+package in.reconx;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.*;
+import java.time.format.DateTimeParseException;
+import java.util.*;
+import org.apache.commons.csv.*;
+import org.springframework.boot.*;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+
+@Component
+class CsvImport implements ApplicationRunner {
+    private final JdbcTemplate db;
+    private final Environment env;
+    private static final Map<String,String> HEADERS = Map.of(
+        "ledger","entry_type,original_event_id",
+        "switch","kind,status",
+        "network","outcome,failure_reason");
+
+    CsvImport(JdbcTemplate db, Environment env) {
+        this.db = db;
+        this.env = env;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void run(ApplicationArguments args) throws Exception {
+        if (args.containsOption("reconx.import")) {
+            if (!"none".equals(env.getProperty("spring.main.web-application-type")))
+                throw new IllegalArgumentException("Use batch mode");
+            load(Path.of(env.getRequiredProperty("reconx.import")));
+        }
+    }
+
+    @Transactional(propagation = Propagation.NESTED, rollbackFor = Exception.class)
+    public Map<String,Map<String,Integer>> load(Path folder) throws Exception {
+        Map<String,Map<String,Integer>> summary = new TreeMap<>();
+        Properties config = new Properties();
+        try (var reader = Files.newBufferedReader(folder.resolve("coverage.properties"))) {
+            config.load(reader);
+        }
+        var cutoff = OffsetDateTime.parse(config.getProperty("cutoff"));
+        for (String source : List.of("ledger","switch","network")) {
+            var start = OffsetDateTime.parse(config.getProperty(source+".start", config.getProperty("start")));
+            var end = OffsetDateTime.parse(config.getProperty(source+".end", config.getProperty("end")));
+            String flag = config.getProperty(source+".complete","");
+            if (!start.isBefore(end) || !Set.of("true","false").contains(flag))
+                throw new IllegalArgumentException("Invalid coverage for "+source);
+            var file = folder.resolve(source+".csv");
+            if (Files.size(file) > 16_777_216) throw new IOException("File exceeds 16 MiB");
+            byte[] bytes = Files.readAllBytes(file);
+            String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            boolean complete = Boolean.parseBoolean(flag);
+            var ids = db.queryForList("""
+                insert into imports(source,sha256,starts,ends,cutoff,declared_complete,complete)
+                values (?,?,?,?,?,?,?) on conflict do nothing returning id
+                """, Long.class, source,hash,start,end,cutoff,complete,complete && !end.isAfter(cutoff));
+            if (ids.isEmpty()) {
+                System.out.println(source+" already imported");
+                continue;
+            }
+            try (var parser = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true)
+                    .setIgnoreEmptyLines(false).get().parse(new InputStreamReader(
+                        new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {
+                String header = "event_id,payment_id,rrn,occurred_at,amount_paise,currency,"+HEADERS.get(source);
+                if (!parser.getHeaderNames().equals(List.of(header.split(","))))
+                    throw new IOException("Invalid header for "+source);
+                int rejected = 0;
+                Map<String,Integer> counts = new TreeMap<>();
+                for (CSVRecord row : parser) {
+                    if (row.getRecordNumber()>100000) throw new IOException("Row limit exceeded");
+                    String result, reason = null;
+                    try {
+                        result = save(source,row,start,end,cutoff);
+                    } catch (IllegalArgumentException | DateTimeParseException e) {
+                        result = "REJECTED";
+                        reason = e instanceof NumberFormatException ? "Invalid amount" :
+                            e instanceof DateTimeParseException ? "Invalid timestamp" : e.getMessage();
+                        rejected++;
+                    }
+                    counts.merge(result,1,Integer::sum);
+                    db.update("insert into import_rows values (?,?,?,?,?)", ids.getFirst(),
+                        parser.getCurrentLineNumber(),row.get(0),result,reason);
+                }
+                if (rejected>0) db.update("update imports set complete=false where id=?",ids.getFirst());
+                System.out.println(source+" "+counts);
+                summary.put(source,counts);
+            }
+        }
+        return summary;
+    }
+
+    private String save(String source, CSVRecord r, OffsetDateTime start,
+                        OffsetDateTime end, OffsetDateTime cutoff) {
+        if (r.size()!=8 || r.get(0).isBlank() || r.get(1).isBlank() || r.get(2).isBlank())
+            throw new IllegalArgumentException("Missing identifier or invalid field count");
+        var time = OffsetDateTime.parse(r.get(3));
+        if (time.isBefore(start) || !time.isBefore(end))
+            throw new IllegalArgumentException("Outside coverage");
+        if (time.isAfter(cutoff)) return "DEFERRED";
+        long amount = Long.parseLong(r.get(4));
+        if (amount<=0 || !"INR".equals(r.get(5))) throw new IllegalArgumentException("Invalid amount or currency");
+        String type = r.get(6), detail = r.get(7);
+        boolean valid = switch (source) {
+            case "ledger" -> type.equals("DEBIT") && detail.isEmpty() ||
+                type.equals("REVERSAL") && !detail.isBlank() && !detail.equals(r.get(0));
+            case "switch" -> Set.of("TRANSFER","MERCHANT").contains(type) &&
+                Set.of("SUCCESS","FAILED","TIMEOUT").contains(detail);
+            default -> Set.of("CREDIT_CONFIRMED","FAILED","PENDING").contains(type);
+        };
+        if (!valid) throw new IllegalArgumentException("Invalid event fields");
+        Object[] fields = {source,r.get(0),r.get(1),r.get(2),time,amount,"INR",type,detail};
+        if (db.update("insert into events values (?,?,?,?,?,?,?,?,?) on conflict do nothing",fields)==1)
+            return "ACCEPTED";
+        if (Boolean.TRUE.equals(db.queryForObject("""
+            select exists(select 1 from events where
+            (source,event_id,payment_id,rrn,occurred_at,amount_paise,currency,event_type,detail)
+            = (?,?,?,?,?,?,?,?,?))
+            """,Boolean.class,fields))) return "REPEATED";
+        throw new IllegalArgumentException("Conflicting event ID");
+    }
+}

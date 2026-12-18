@@ -9,3 +9,4 @@ target/
 .vscode/
 *.csv
 !fixtures/**/*.csv
+/synthetic-batch/
