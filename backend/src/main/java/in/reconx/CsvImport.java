@@ -63,15 +63,20 @@ class CsvImport implements ApplicationRunner {
                 insert into imports(source,sha256,starts,ends,cutoff,declared_complete,complete)
                 values (?,?,?,?,?,?,?) on conflict do nothing returning id
                 """, Long.class, source,hash,start,end,cutoff,complete,complete && !end.isAfter(cutoff));
-            if (ids.isEmpty()) {
+            boolean replay = ids.isEmpty();
+            if (replay) {
                 inputs.put(source,db.queryForObject("""
                     select id from imports where (source,sha256,starts,ends,cutoff,declared_complete)
                     = (?,?,?,?,?,?)
                     """,Long.class,source,hash,start,end,cutoff,complete));
                 System.out.println(source+" already imported");
-                continue;
+                if (!Boolean.TRUE.equals(db.queryForObject("""
+                    select exists(select 1 from import_rows where import_id=? and result='REJECTED'
+                    and rejected_payment_id is null)
+                    """,Boolean.class,inputs.get(source)))) continue;
+            } else {
+                inputs.put(source,ids.getFirst());
             }
-            inputs.put(source,ids.getFirst());
             try (var parser = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true)
                     .setIgnoreEmptyLines(false).get().parse(new InputStreamReader(
                         new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {
@@ -82,6 +87,15 @@ class CsvImport implements ApplicationRunner {
                 Map<String,Integer> counts = new TreeMap<>();
                 for (CSVRecord row : parser) {
                     if (row.getRecordNumber()>100000) throw new IOException("Row limit exceeded");
+                    String payment = row.size()>1 && !row.get(1).isBlank() ? row.get(1) : null;
+                    if (replay) {
+                        // The exact file hash and coverage matched. Restore only missing provenance.
+                        if (payment!=null) db.update("""
+                            update import_rows set rejected_payment_id=? where import_id=? and line_no=?
+                            and result='REJECTED' and rejected_payment_id is null
+                            """,payment,inputs.get(source),parser.getCurrentLineNumber());
+                        continue;
+                    }
                     String result, reason = null;
                     try {
                         result = save(source,row,start,end,cutoff);
@@ -92,9 +106,13 @@ class CsvImport implements ApplicationRunner {
                         rejected++;
                     }
                     counts.merge(result,1,Integer::sum);
-                    db.update("insert into import_rows values (?,?,?,?,?)", ids.getFirst(),
-                        parser.getCurrentLineNumber(),row.get(0),result,reason);
+                    db.update("""
+                        insert into import_rows(import_id,line_no,event_id,result,reason,rejected_payment_id)
+                        values (?,?,?,?,?,?)
+                        """, ids.getFirst(),parser.getCurrentLineNumber(),row.get(0),result,reason,
+                        result.equals("REJECTED") ? payment : null);
                 }
+                if (replay) continue;
                 if (rejected>0) db.update("update imports set complete=false where id=?",ids.getFirst());
                 System.out.println(source+" "+counts);
                 summary.put(source,counts);

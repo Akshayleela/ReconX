@@ -48,3 +48,13 @@ Maven verify passed five tests. Exact replay retained one snapshot. Reordered an
 Codex (GPT-6 per session description, effort unavailable) added [batch summaries](../backend/src/main/java/in/reconx/BatchAnalytics.java) and [interactive trends](../frontend/src/Analytics.jsx). The initial API test returned 400. After implementation five Maven tests passed, including totals, replay, partial coverage and pagination across seven snapshots. Windows locked the running JAR during packaging. Stopping the old backend and serving a separate preview copy allowed Maven verify to finish. Vite production build passed.
 
 In the browser, Batch 2 showed 3 cleared, 7 for review and 1 pending across 35 events. The duplicate debit link filtered to RX-7. Batch 1 showed incomplete coverage. These two synthetic snapshots illustrate the controls and cannot establish an operational improvement.
+
+## RX-1.1 · Partial coverage regression
+
+Codex (GPT-6 per session description, effort unavailable) reproduced P1 pending despite three agreeing records. Separated direct credit evidence from absence checks. Migration V4 retains rejected payment IDs and exact-file replay restores legacy links. Fixed a SQL line number alias discovered during verification. Maven verify and the Vite build passed. The live Batch 1 API returned P1 matched, P2 pending and P3 rejected at ledger line 5. Tests cover legacy replay, six valid events and zero review principal.
+
+## Day 5 · Investigation center
+
+Codex (GPT-6 per session description, effort unavailable) reused the RX-1.1 report for a read-only [queue](../frontend/src/Exceptions.jsx) and [shared evidence view](../frontend/src/Evidence.jsx). The first test run failed on the missing queue module. Both Node tests subsequently passed, including reordered timeline inputs, IST midnight, exact paise and unknown amounts. Maven verify passed all six tests against reconx_test. The production frontend built successfully.
+
+Browser checks followed the duplicate-debit dashboard link to RX-7, verified ledger lines 8 and 9 and network line 7, then returned to the filtered result. Batch 1 showed rejected P3 at ledger line 5 with no verified time. No analyst decisions or overdue calculations are inferred from the queue.

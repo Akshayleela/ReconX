@@ -47,6 +47,15 @@ class ReconciliationController {
                 r.getString("event_id"),r.getString("payment_id"),r.getString("rrn"),
                 r.getTimestamp("occurred_at").toInstant(),r.getString("amount_paise"),
                 r.getString("event_type"),r.getString("detail"),r.getBoolean("conflict")),id);
+        events.addAll(db.query("""
+            select i.id,i.source,r.line_no as line,r.event_id,r.rejected_payment_id,r.reason
+            from snapshots s join imports i on i.id in (s.ledger,s.switch_file,s.network)
+            join import_rows r on r.import_id=i.id
+            where s.id=? and r.result='REJECTED' and r.rejected_payment_id is not null
+            order by i.source,r.line_no
+            """,(r,n)->new Reconciliation.Event(r.getLong("id"),r.getLong("line"),r.getString("source"),
+                r.getString("event_id"),r.getString("rejected_payment_id"),"",null,null,
+                "REJECTED",r.getString("reason"),false),id));
         return Reconciliation.run(inputs,events);
     }
 

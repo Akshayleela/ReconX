@@ -27,6 +27,27 @@ class ReconciliationTest {
         return json.readTree(response.getContentAsByteArray());
     }
 
+    @Test void partialLedger(@Autowired org.springframework.jdbc.core.JdbcTemplate db) throws Exception {
+        var folder = Path.of("../fixtures/day2");
+        importer.load(folder);
+        var path="/"+read("").get(0).get("id").asLong();
+        var cases=read(path).get("cases");
+        assertEquals("MATCHED",cases.path("P1").path("status").asText());
+        assertEquals("PENDING",cases.path("P2").path("status").asText());
+        assertEquals("REJECTED",cases.path("P3").path("status").asText());
+        assertEquals(5,cases.path("P3").path("events").get(0).path("line").asInt());
+        db.update("update import_rows set rejected_payment_id=null where result='REJECTED'");
+        assertFalse(read(path).get("cases").has("P3"));
+        importer.load(folder);
+        assertEquals(cases,read(path).get("cases"));
+        var stats=read("/analytics").get(0);
+        assertEquals(3,stats.path("total").asInt());
+        assertEquals(6,stats.path("events").asInt());
+        assertEquals(2,stats.path("complete").asInt());
+        assertEquals("250000",stats.path("debits").asText());
+        assertEquals("0",stats.path("reviewPaise").asText());
+    }
+
     @Test void snapshots(@TempDir Path temp) throws Exception {
         assertEquals(0,read("/analytics").size());
         var folder = Path.of("../fixtures/day3");
@@ -50,7 +71,7 @@ class ReconciliationTest {
             assertEquals(5,analytics.path("unpriced").asInt());
             assertEquals(1,analytics.path("exceptions").path("DUPLICATE_DEBIT").asInt());
             assertEquals(35,analytics.path("events").asInt());
-            assertEquals("RX-1.0",result.get("version").asText());
+            assertEquals("RX-1.1",result.get("version").asText());
             for (String line : expected.subList(1,expected.size())) {
                 var parts = line.split(",");
                 assertEquals(parts[1],cases.get(parts[0]).get("status").asText(),parts[0]);

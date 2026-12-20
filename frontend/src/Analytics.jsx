@@ -1,5 +1,5 @@
 import React, {useEffect,useState} from 'react'
-import {titles,money} from './Reconciliation.jsx'
+import {titles,money} from './Evidence.jsx'
 
 const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'—'
 const date=(t,full=false)=>new Date(t).toLocaleString('en-GB',{
@@ -34,7 +34,7 @@ function Exceptions({batch:b,open}){
     <div className="line"><h2>Exception breakdown</h2><button onClick={()=>open(b.id,'Review')}>Review all →</button></div>
     <p>{b.review} for review · {b.unpriced} without a reliable amount</p>
     {types.length===0&&<p>No review findings in this batch.</p>}
-    {types.map(([type,count])=><button key={type} onClick={()=>open(b.id,'Review',titles[type])}>
+    {types.map(([type,count])=><button key={type} onClick={()=>open(b.id,'Review',type)}>
       <span>{titles[type]}</span>
       <span className="track"><span style={{width:pct(count,b.review)}}/></span>
       <b>{number(count)}</b><span>{money(b.principalByType[type])}</span>

@@ -45,7 +45,7 @@ Reject invalid headers or missing files. Quarantine malformed rows with line num
 1. Collapse identical source events on replay. Quarantine conflicting versions of the same event ID. Two different debit IDs remain distinct even when their amounts match.
 2. Group by payment ID and check the reference number. Route inconsistent references or ambiguous attempts to review. Never match on amount and time alone.
 3. Compare amounts, event order and outcomes. Link a reversal to its original debit once. A mismatch or conflicting final status requires review. A timeout is an intermediate observation.
-4. With incomplete coverage or a pending outcome, show awaiting evidence. With complete coverage and a missing counterpart, flag a missing record. Neither establishes failed payment eligibility.
+4. A consistent debit, switch event and confirmed credit can clear even if another payment caused a partial file. Show identifiable rejected payments under review and exclude rejected rows from financial totals. When evidence is missing and coverage is incomplete, or the network outcome is pending, show awaiting evidence. With complete coverage and a missing counterpart, flag a missing record. Neither establishes failed payment eligibility.
 5. A single consistent debit and confirmed credit can reconcile after a timeout. Explicit failure with an unreversed debit opens a reversal investigation. A full linked reversal clears the outstanding principal while retaining any delay history.
 6. Keep every finding under one case per attempt. Count each outstanding debit once, excluding fully reversed entries. For a confirmed single credit with two equal debits, flag only the extra debit as potentially excess. Leave ambiguous exposure unpriced. Never add compensation to principal.
 
@@ -88,4 +88,3 @@ Build one Java 21 Spring Boot application with PostgreSQL and a React JavaScript
 - Replay the ₹2,400 README case both ways. Verify no premature loss claim, preserved history and no duplicate exposure after reimport.
 - Target 100,000 payment attempts in under 60 seconds locally. Publish hardware, row counts, peak memory and actual timing even if the target is missed.
 - Verify keyboard navigation, safe exports, session isolation, demo reset and a clean local start. Keep a runnable local release available if hosting fails.
-

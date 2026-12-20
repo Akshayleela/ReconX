@@ -4,7 +4,7 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 4 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+**Day 5 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
 
 ## Run locally on Windows
 
@@ -47,9 +47,23 @@ Open [ReconX](http://127.0.0.1:5173) or the URL Vite prints. Open Import files a
 
 Overview opens the latest cutoff. Select a trend bar or use the batch selector to inspect another snapshot. Each bar compares the proportions cleared, under review and pending. Cleared includes matched and fully reversed payments. Partial files can depress this rate. Overlapping batches are never added together.
 
-Gross debits include extra postings. Recorded reversals include invalid links. Principal to investigate counts only quantifiable findings. A dash means an amount is unknown. Click an exception type to open its reconciliation results. Import operations below the analytics always covers all files.
+Gross debits include extra postings. Recorded reversals include invalid links. Principal to investigate counts only quantifiable findings. A dash means an amount is unknown. Click an exception type to open its filtered investigation queue. Import operations below the analytics always covers all files.
 
 GET /api/reconciliation/analytics?page=0 returns up to six summaries in descending cutoff order with X-Has-More indicating another page. The endpoint recomputes each report in memory. Large-batch performance remains unmeasured.
+
+## Investigate exceptions
+
+Choose Exceptions and select a batch. Combine payment, event or RRN search with status, finding, source, first event date in IST, and review amount filters. Amount ranges apply to quantified principal only. The total covers all filtered pages. Age runs from the earliest verified event to the batch cutoff. It does not imply a missed deadline.
+
+Open RX-7 to compare separate ledger debits with the switch and network. Use Next or Previous to stay within the filtered list. Back to queue preserves the current filters. Rejected rows appear in evidence without a guessed timestamp. Cleared payments remain accessible under Reconciliation. Investigation is read-only until the analyst decision workflow is implemented.
+
+Run `node --test frontend/test/queue.test.js` from the repository root to verify queue filtering, sorting, date boundaries and amount parsing.
+
+## Partial files and rejected payments
+
+RX-1.1 separates file coverage from individual payment evidence. In fixtures/day2, P1 matches, P2 awaits a final network result and P3 appears under Needs review with a rejected ledger row. All payments includes rejected IDs. Transactions and monetary totals exclude rejected rows. Rows without payment IDs remain in Import history.
+
+For pre-V4 data, run `./reconx.ps1 import fixtures/day2` or replay the exact original files with their original coverage. This restores missing rejection IDs without adding a new batch.
 
 ## Review a batch
 

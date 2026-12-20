@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 final class Reconciliation {
-    static final String VERSION = "RX-1.0";
+    static final String VERSION = "RX-1.1";
 
     record Input(long file, String source, Instant start, Instant end, Instant cutoff, boolean complete) {
         boolean covers(Instant at) {
@@ -36,6 +36,8 @@ final class Reconciliation {
         var first = events.getFirst();
         if (events.stream().anyMatch(Event::conflict))
             return new Finding("EVENT_CONFLICT","An event ID has conflicting rows. Check the rejected input.",null,events);
+        if (events.stream().anyMatch(e -> e.type.equals("REJECTED")))
+            return new Finding("REJECTED","A source row for this payment failed validation. Check the reason below and correct the source file.",null,events);
         if (events.stream().anyMatch(e -> !first.rrn.equals(e.rrn)))
             return new Finding("REFERENCE_CONFLICT","The payment has different retrieval references.",null,events);
         if (events.stream().anyMatch(e -> !first.amount.equals(e.amount)))
@@ -75,6 +77,10 @@ final class Reconciliation {
                 ? new BigInteger(first.amount).multiply(BigInteger.valueOf(extra)).toString() : null;
             return new Finding("DUPLICATE_DEBIT","Distinct debits share one payment ID. Check for excess postings.",amount,events);
         }
+        if (sources.size()==3 && credit && debits.size()==1)
+            return new Finding("MATCHED","The debit, switch record and confirmed credit agree for this payment.",null,events);
+        if (sources.size()==3 && !credit && !failed)
+            return new Finding("PENDING","No final network outcome yet. Check the next report.",null,events);
         if (!covered)
             return new Finding("PENDING","At least one report has incomplete coverage for this payment.",null,events);
         if (sources.size()!=3) {
@@ -86,8 +92,6 @@ final class Reconciliation {
             return new Finding("REVERSED","Network failure with a full linked reversal.",null,events);
         if (failed)
             return new Finding("REVERSAL_DUE","Network failure with an unreversed debit. Check reversal progress.",first.amount,events);
-        if (credit)
-            return new Finding("MATCHED","One debit and confirmed credit agree across all three sources.",null,events);
-        return new Finding("PENDING","No final network outcome yet. Check the next report.",null,events);
+        return new Finding("PENDING","Check the debit evidence.",null,events);
     }
 }

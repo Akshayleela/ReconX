@@ -1,41 +1,7 @@
 import React, {useEffect, useState} from 'react'
-
-export const titles={
-  MATCHED:'Matched', REVERSED:'Reversed', PENDING:'Awaiting evidence',
-  DUPLICATE_DEBIT:'Duplicate debit', REVERSAL_DUE:'Check reversal',
-  STATUS_CONFLICT:'Status conflict', EVENT_CONFLICT:'Event conflict',
-  MISSING:'Missing record', INVALID_REVERSAL:'Invalid reversal',
-  AMOUNT_MISMATCH:'Amount mismatch', REFERENCE_CONFLICT:'Reference conflict'
-}
-const group = status => ['MATCHED','REVERSED'].includes(status)?'Cleared':status==='PENDING'?'Pending':'Review'
-export const money = n=> n==null?'—':'₹'+(BigInt(n)/100n).toLocaleString('en-IN')+'.'+String(BigInt(n)%100n).padStart(2,'0')
-const date = t=>new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',timeStyle:undefined,hour:'2-digit',minute:'2-digit',second:'2-digit'})
-function Badge({status}){
-  return <span className={'flag '+group(status)}>{titles[status]}</span>
-}
-
-function Evidence({id,item,inputs,version,close}){
-  return <section className="evidence">
-    <div className="line"><h2>{id}　<Badge status={item.status}/></h2><button onClick={close}>Close ×</button></div>
-    <p>{item.reason}　·　Rule {version}</p>
-    <div className="proof">{['ledger','switch','network'].map(source=>{
-      const file=inputs.find(i=>i.source===source)
-      const events=item.events.filter(e=>e.source===source)
-      return <div key={source}>
-        <b>{source.toUpperCase()} · #{file.file}</b>
-        <p>{file.complete?'Complete':'Partial'} · {date(file.start)} – {date(file.end)} IST</p>
-        {!events.length&&<p>No event in this file</p>}
-        {events.map(e=><div className="event" key={e.id}>
-          <div className="line"><b>{e.id}</b><b>{money(e.amount)}</b></div>
-          <div>{e.type} {e.detail}</div>
-          <div>RRN {e.rrn} · Line {e.line}</div>
-          <div>{date(e.time)} IST</div>
-        </div>)}
-      </div>
-    })}</div>
-  </section>
-}
-
+import {titles,money,date,Badge,Evidence} from './Evidence.jsx'
+import {group} from './queue.js'
+import Exceptions from './Exceptions.jsx'
 function Results({report,initial}){
   const [filter,setFilter]=useState(initial?.filter||'All')
   const [query,setQuery]=useState(initial?.query||'')
@@ -66,7 +32,7 @@ function Results({report,initial}){
       <tbody>{rows.slice(10*page,10*page+10).map(([id,f])=><tr key={id} className={selected===id?'selected':''}>
         <td><button onClick={()=>select(id)}>{id} ↗</button></td><td><Badge status={f.status}/></td>
         {['ledger','switch','network'].map(s=><td key={s}>{f.events.filter(e=>e.source===s).map(e=>
-          (s==='switch'?e.detail:e.type).replaceAll('_',' ')).join(' + ')||'—'}</td>)}
+          (s==='switch'&&e.type!=='REJECTED'?e.detail:e.type).replaceAll('_',' ')).join(' + ')||'—'}</td>)}
         <td>{money(f.reviewPaise)}</td></tr>)}</tbody></table></div>
       {!rows.length&&<p>No matching payments.</p>}
       <div className="pager"><button disabled={!page} onClick={()=>{select('');setPage(page-1)}}>Previous</button>
@@ -75,7 +41,7 @@ function Results({report,initial}){
   </>
 }
 
-export default function Reconciliation({rev,go,initial}){
+export default function Reconciliation({rev,go,initial,exceptions}){
   const [list,setList]=useState()
   const [id,setId]=useState(initial?.id)
   const [report,setReport]=useState()
@@ -107,6 +73,6 @@ export default function Reconciliation({rev,go,initial}){
     <div className="line batch"><select aria-label="Batch" value={id||list[0].id} onChange={e=>setId(e.target.value)}>
       {list.map(b=><option value={b.id} key={b.id}>Batch #{b.id} · Files {b.ledger}, {b.switch_file}, {b.network}</option>)}</select>
       {report&&<span>Cutoff {date(report.inputs[0].cutoff)} IST · {report.version}</span>}</div>
-    {report?<Results report={report} initial={Number(id)===initial?.id?initial:null}/>:<p>Matching payments…</p>}
+    {report?exceptions?<Exceptions report={report} initial={Number(id)===initial?.id?initial:null}/>:<Results report={report} initial={Number(id)===initial?.id?initial:null}/>:<p>Matching payments…</p>}
   </>
 }

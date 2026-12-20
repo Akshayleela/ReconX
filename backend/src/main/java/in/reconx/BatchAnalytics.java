@@ -27,6 +27,7 @@ record BatchAnalytics(long id, Instant cutoff, String version, int total, int cl
                 }
             }
             for (var event : finding.events()) {
+                if (event.type().equals("REJECTED")) continue;
                 events++;
                 sources.merge(event.source(),1,Integer::sum);
                 if (!event.source().equals("ledger")) continue;
