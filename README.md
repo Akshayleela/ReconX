@@ -4,7 +4,7 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 5 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+**Day 6 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
 
 ## Run locally on Windows
 
@@ -55,9 +55,17 @@ GET /api/reconciliation/analytics?page=0 returns up to six summaries in descendi
 
 Choose Exceptions and select a batch. Combine payment, event or RRN search with status, finding, source, first event date in IST, and review amount filters. Amount ranges apply to quantified principal only. The total covers all filtered pages. Age runs from the earliest verified event to the batch cutoff. It does not imply a missed deadline.
 
-Open RX-7 to compare separate ledger debits with the switch and network. Use Next or Previous to stay within the filtered list. Back to queue preserves the current filters. Rejected rows appear in evidence without a guessed timestamp. Cleared payments remain accessible under Reconciliation. Investigation is read-only until the analyst decision workflow is implemented.
+Open RX-7 to compare separate ledger debits with the switch and network. Use Next or Previous to stay within the filtered list. Back to queue preserves the current filters. Rejected rows appear in evidence without a guessed timestamp. Cleared payments remain accessible under Reconciliation. Open the case panel below the evidence to record your decision.
 
 Run `node --test frontend/test/queue.test.js` from the repository root to verify queue filtering, sorting, date boundaries and amount parsing.
+
+## Manage a case
+
+In the local preview, open Exceptions, pick a payment and scroll below its timeline. Start an investigation, add notes, then choose Resolve or Dismiss and supply a reason. Filter the queue by case status. The payment finding and financial metrics stay unchanged. Each action adds an audit entry with the actor, timestamp, evidence batch, rule version and finding. History is shared across batches by payment ID. Only the latest batch containing that payment accepts changes, ordered by cutoff then batch number. Reload if another tab has changed the case.
+
+To demonstrate reopening in a fresh development database, import the four files in fixtures/day6/initial. Start CASE-601, add a note and dismiss it with a synthetic reason. Import fixtures/day6/late. The network now reports ₹1,350 against a ₹1,250 debit. Open the newer batch to see the system reopen the case. Reimporting that exact report adds no actions. This example uses immutable batches, so start with fresh IDs to repeat the full sequence.
+
+Case actions require local mode (reconx.upload=true). This single-user demo labels actions Local analyst or System. It has no authenticated user attribution. Use synthetic notes only. Earlier batches display the current case status alongside historical evidence.
 
 ## Partial files and rejected payments
 
@@ -71,7 +79,7 @@ Run `./reconx.ps1 import fixtures/day3` after verification or upload the three s
 
 Imports made before migration V3 need one replay to link the files. Replaying an existing batch keeps its original number. Use the selector to revisit it. The lower import operations section counts events across imports. Reconciliation counts distinct payment IDs within one batch.
 
-GET /api/reconciliation lists snapshots. GET /api/reconciliation/{id} evaluates the pinned inputs under the current rules, with event IDs, file numbers and CSV lines. This version computes one primary finding per payment in memory and paginates in the browser. Large-scale benchmarking and persistent decision history remain pending.
+GET /api/reconciliation lists snapshots. GET /api/reconciliation/{id} evaluates the pinned inputs under the current rules, with event IDs, file numbers and CSV lines. This version computes one primary finding per payment in memory and paginates in the browser. Large-scale benchmarking remains pending.
 
 ## Planned late-report demo
 

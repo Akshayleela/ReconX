@@ -58,3 +58,9 @@ Codex (GPT-6 per session description, effort unavailable) reproduced P1 pending 
 Codex (GPT-6 per session description, effort unavailable) reused the RX-1.1 report for a read-only [queue](../frontend/src/Exceptions.jsx) and [shared evidence view](../frontend/src/Evidence.jsx). The first test run failed on the missing queue module. Both Node tests subsequently passed, including reordered timeline inputs, IST midnight, exact paise and unknown amounts. Maven verify passed all six tests against reconx_test. The production frontend built successfully.
 
 Browser checks followed the duplicate-debit dashboard link to RX-7, verified ledger lines 8 and 9 and network line 7, then returned to the filtered result. Batch 1 showed rejected P3 at ledger line 5 with no verified time. No analyst decisions or overdue calculations are inferred from the queue.
+
+## Day 6 · Case decisions and automatic reopening
+
+Codex (GPT-6 per session description, effort unavailable) added the [case workflow](../backend/src/main/java/in/reconx/CaseWorkflow.java) and [integration test](../backend/src/test/java/in/reconx/CaseTest.java). The initial test reached a missing endpoint. Extraction of shared reporting left a controller annotation, which was removed. Flyway detected edits to the applied V5 migration. Restored V5 and split the view into V6. Isolated failed commands with nested transactions after an expected invalid command marked the parent test transaction for rollback.
+
+Seven Maven tests and two Node tests passed. Vite built successfully. The live API received the [initial](../fixtures/day6/initial) and [late](../fixtures/day6/late) synthetic files. CASE-601 recorded START, NOTE, DISMISS and system REOPEN. The late report changed PENDING to AMOUNT_MISMATCH. Exact replay retained four revisions. The local actor label is not authentication.

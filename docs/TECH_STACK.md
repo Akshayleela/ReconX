@@ -44,3 +44,9 @@ Scope all business keys and reads by workspace. Use database BIGINT and Java lon
 - Disable import routes in hosted mode. Limit local file sizes and row counts, escape spreadsheet formula prefixes in CSV exports and keep raw rows out of logs.
 - Store secrets outside Git. Avoid customer identifiers entirely. No external model receives transaction data. Codex assists development, while reproducible rules determine every financial result.
 - Before a real pilot, assess access controls, retention, data residency, audit integrity and bank-specific integration requirements. The demo does not establish production readiness.
+
+## Local workflow
+
+The payment_batches view links accepted and identifiable rejected rows to snapshots. The case_history table stores one row per action. The application appends revisions and derives current state from the last action. A local database lock serializes decisions with snapshot publication. Commands include the revision and evidence batch to prevent stale decisions. Shared report evaluation keeps the workflow separate from the RX-1.1 rules.
+
+A new latest snapshot reopens a closed case when it has a review finding and changes the finding, quantified amount or non-intermediate evidence identity relative to the closing batch. Reordered lines and changes to file numbers alone do not count. Pending and cleared outcomes do not trigger reopening. Reports are per-batch snapshots, so include all relevant evidence in a later report. Large-scale concurrency and tamper-resistant audit storage are outside this local design.

@@ -1,0 +1,2 @@
+event_id,payment_id,rrn,occurred_at,amount_paise,currency,entry_type,original_event_id
+L601,CASE-601,000601,2026-03-15T10:00:00+05:30,125000,INR,DEBIT,

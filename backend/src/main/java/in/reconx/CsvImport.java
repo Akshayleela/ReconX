@@ -24,7 +24,10 @@ class CsvImport implements ApplicationRunner {
         "switch","kind,status",
         "network","outcome,failure_reason");
 
-    CsvImport(JdbcTemplate db, Environment env) {
+    private final CaseWorkflow workflow;
+
+    CsvImport(JdbcTemplate db, Environment env, CaseWorkflow workflow) {
+        this.workflow=workflow;
         this.db = db;
         this.env = env;
     }
@@ -118,8 +121,10 @@ class CsvImport implements ApplicationRunner {
                 summary.put(source,counts);
             }
         }
-        db.update("insert into snapshots(ledger,switch_file,network) values (?,?,?) on conflict do nothing",
+        workflow.lock();
+        var published=db.queryForList("insert into snapshots(ledger,switch_file,network) values (?,?,?) on conflict do nothing returning id",Long.class,
             inputs.get("ledger"),inputs.get("switch"),inputs.get("network"));
+        if (!published.isEmpty()) workflow.published(published.getFirst());
         return summary;
     }
 

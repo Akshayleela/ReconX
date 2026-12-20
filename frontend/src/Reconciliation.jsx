@@ -2,7 +2,8 @@ import React, {useEffect, useState} from 'react'
 import {titles,money,date,Badge,Evidence} from './Evidence.jsx'
 import {group} from './queue.js'
 import Exceptions from './Exceptions.jsx'
-function Results({report,initial}){
+import CasePanel from './CasePanel.jsx'
+function Results({report,initial,batch,enabled}){
   const [filter,setFilter]=useState(initial?.filter||'All')
   const [query,setQuery]=useState(initial?.query||'')
   const [page,setPage]=useState(0)
@@ -25,6 +26,8 @@ function Results({report,initial}){
       <strong>{money(report.reviewPaise)}</strong>
     </section>
     {selected&&<Evidence id={selected} item={report.cases[selected]} inputs={report.inputs} version={report.version} close={()=>select('')}/>}
+    {selected&&enabled&&<CasePanel key={selected} payment={selected} batch={batch}
+      cleared={group(report.cases[selected].status)==='Cleared'} changed={()=>{}}/>}
     <section className="table">
       <div className="line tools"><h2>Payment findings · {rows.length}</h2>
         <input aria-label="Search findings" placeholder="Payment, reference or finding" value={query} onChange={e=>{reset();setQuery(e.target.value)}}/></div>
@@ -41,7 +44,7 @@ function Results({report,initial}){
   </>
 }
 
-export default function Reconciliation({rev,go,initial,exceptions}){
+export default function Reconciliation({rev,go,initial,exceptions,enabled}){
   const [list,setList]=useState()
   const [id,setId]=useState(initial?.id)
   const [report,setReport]=useState()
@@ -73,6 +76,8 @@ export default function Reconciliation({rev,go,initial,exceptions}){
     <div className="line batch"><select aria-label="Batch" value={id||list[0].id} onChange={e=>setId(e.target.value)}>
       {list.map(b=><option value={b.id} key={b.id}>Batch #{b.id} · Files {b.ledger}, {b.switch_file}, {b.network}</option>)}</select>
       {report&&<span>Cutoff {date(report.inputs[0].cutoff)} IST · {report.version}</span>}</div>
-    {report?exceptions?<Exceptions report={report} initial={Number(id)===initial?.id?initial:null}/>:<Results report={report} initial={Number(id)===initial?.id?initial:null}/>:<p>Matching payments…</p>}
+    {report?React.createElement(exceptions?Exceptions:Results,{
+      batch:Number(id||list[0].id),enabled,report,initial:Number(id)===initial?.id?initial:null
+    }):<p>Matching payments…</p>}
   </>
 }

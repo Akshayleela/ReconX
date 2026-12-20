@@ -154,3 +154,18 @@ p{margin:12px 0;color:#52647a}
 @media(max-width:1120px){.filterGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.timeline li{grid-template-columns:1fr auto}.timeline time{grid-column:1/-1}.queueFoot{padding:10px 16px}.queueFoot .pager{padding:4px 0}.queue th,.queue td{padding:12px}.caseSummary{gap:12px 20px}.caseSummary b{font-size:16px}nav{flex-wrap:wrap}nav button{width:auto}}
 @media(max-width:460px){.filterGrid{grid-template-columns:1fr}.filters{padding:14px}}
+
+/* Local case workflow */
+.state{display:inline-block;padding:4px 10px;border-radius:12px;font-weight:600;font-size:12px;color:#345070;background:#edf2fa}
+.state.INVESTIGATING{background:#eeebff;color:#58429c}
+.state.RESOLVED{background:#daf6ed;color:#006654}
+.state.DISMISSED{background:#edf0f3;color:#4a576c}
+.casePanel form{display:grid;gap:14px;margin:16px 0}
+.casePanel label,.casePanel h3{display:grid;gap:6px;font-weight:600;color:#263f57}
+.casePanel textarea,.casePanel select{padding:12px;border-radius:8px;border:1px solid #cdd8e4;background:#fbfcfe;resize:vertical;font-weight:400;width:100%}
+.audit{border-top:1px solid #dce4eb;padding-top:16px;margin-top:18px}
+.auditRow{border-left:3px solid #218b7b;padding:8px 14px;margin-top:14px;background:#f6f9fb;overflow-wrap:anywhere}
+.auditRow p{white-space:pre-wrap;color:#263f57}
+.auditRow span,.auditRow time,.casePanel form span{font-size:12px;color:#52647a}
+.casePanel [role=alert]{padding:10px 0}
+.casePanel [role=alert] button{display:inline}

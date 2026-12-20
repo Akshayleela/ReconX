@@ -1,0 +1,3 @@
+event_id,payment_id,rrn,occurred_at,amount_paise,currency,outcome,failure_reason
+N601,CASE-601,000601,2026-03-15T10:00:02+05:30,125000,INR,PENDING,
+N602,CASE-601,000601,2026-03-15T10:30:00+05:30,135000,INR,CREDIT_CONFIRMED,

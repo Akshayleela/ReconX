@@ -151,7 +151,7 @@ function App(){
     {message&&<p role="status">{message}</p>}
     {data===null?<p role="alert">Dashboard unavailable. Start the updated Spring Boot server and refresh.</p>:data&&<>
       {view==='Overview'&&<><Analytics {...{rev,open,go,selection,select}}/><h2 className="allImports">Import operations · All files</h2><Metrics data={data}/></>}
-      {['Reconciliation','Exceptions'].includes(view)?<Reconciliation key={view} exceptions={view==='Exceptions'} rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
+      {['Reconciliation','Exceptions'].includes(view)?<Reconciliation enabled={data.enabled} key={view} exceptions={view==='Exceptions'} rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
     </>}
     </article></main>
   </div>
