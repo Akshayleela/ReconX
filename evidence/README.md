@@ -36,3 +36,15 @@ The first ingestion test failed compilation before CsvImport existed. A malforme
 ## Day 2 frontend · 18 December 2026
 
 Codex (GPT-6 per session description, effort setting unavailable) connected React to the same importer used by the CLI. Fixed multipart builder chaining after a test compile failure. Four Maven tests passed, including upload, replay, malformed submission and filtered search. Vite built successfully. The old API returned 404 before restart. The browser then showed 38 rows, 36 accepted, one repeated and one rejected. Verified file coverage in history and adjusted the narrow table container to scroll internally.
+
+## Day 3 · Three-way reconciliation
+
+Codex (GPT-6 per session description, effort unavailable) added [eleven labelled scenarios](../fixtures/day3/expected.csv) and a [PostgreSQL integration test](../backend/src/test/java/in/reconx/ReconciliationTest.java). The initial endpoint check failed with 404. Migration V3 pins exact file triples, avoiding accidental joins between unrelated imports. The matcher evaluates those inputs on demand under RX-1.0.
+
+Maven verify passed five tests. Exact replay retained one snapshot. Reordered and repeated rows preserved all eleven classifications and 50000 paise under review. Partial network coverage changed RX-3 from missing to pending. Conflicting event IDs triggered review. Vite built successfully. Verified the live API and opened RX-7 in the browser to check DL7 and DL7B on ledger lines 8 and 9 against DN7 on network line 7. Results are synthetic and limited to the tested cases.
+
+## Day 4 · Dashboard analytics
+
+Codex (GPT-6 per session description, effort unavailable) added [batch summaries](../backend/src/main/java/in/reconx/BatchAnalytics.java) and [interactive trends](../frontend/src/Analytics.jsx). The initial API test returned 400. After implementation five Maven tests passed, including totals, replay, partial coverage and pagination across seven snapshots. Windows locked the running JAR during packaging. Stopping the old backend and serving a separate preview copy allowed Maven verify to finish. Vite production build passed.
+
+In the browser, Batch 2 showed 3 cleared, 7 for review and 1 pending across 35 events. The duplicate debit link filtered to RX-7. Batch 1 showed incomplete coverage. These two synthetic snapshots illustrate the controls and cannot establish an operational improvement.

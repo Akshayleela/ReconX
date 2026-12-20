@@ -1,8 +1,11 @@
+import Analytics from './Analytics.jsx'
+import Reconciliation from './Reconciliation.jsx'
 import React, {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
 
 const paths = {
+  Reconciliation:'M2 6h9m4 0h7M2 12h4m4 0h12M2 18h9m4 0h7M11 4h4v4h-4zM6 10h4v4H6zM11 16h4v4h-4z',
   Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   Transactions:'M3 7h17l-4-4 M21 17H4l4 4',
   Imports:'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',
@@ -73,7 +76,7 @@ function Upload({done}) {
     } catch(e){warn(e.message); wait(false)}
   }
   return <section><h2>Import synthetic files</h2>
-    <p>Select the four files in fixtures/day2, excluding expected.txt. Use synthetic data only.</p>
+    <p>Select ledger.csv, switch.csv, network.csv and coverage.properties from fixtures/day3. Use synthetic data only.</p>
     <label className="drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();add(e.dataTransfer.files)}}>
       <Icon name="Imports"/>Drop files here or browse<input type="file" multiple accept=".csv,.properties" onChange={e=>{add(e.target.files);e.target.value=''}}/>
     </label>
@@ -118,7 +121,15 @@ function Table({view,go,rev}) {
 function App(){
   const [view,setView]=useState('Overview'),[data,set]=useState(),[rev,refresh]=useState(0),[message,notify]=useState('')
   const active=typeof view==='number'?'History':view
-  function go(v){notify('');setView(v)}
+  const [selection,select]=useState({page:0})
+  const [initial,focusBatch]=useState(null)
+  function go(v){notify('');focusBatch(null);setView(v)}
+  function open(id,filter,query){
+    focusBatch({id,filter,query})
+    notify('')
+    setView('Reconciliation')
+    window.scrollTo(0,0)
+  }
   useEffect(()=>{
     let live=true
     fetch('/api/dashboard').then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(live)set(d)}).catch(()=>{if(live)set(null)})
@@ -127,19 +138,19 @@ function App(){
   return <div className="app">
     <aside><div className="brand"><svg width="34" height="34" viewBox="0 0 34 34"><path fill="#4be0c0" d="M0 4h10l9 13-9 13H0l9-13zM22 4h11l-9 12-5-7zM19 25l5-7 9 12H22z"/></svg>ReconX</div>
       <small>Workspace</small>
-      <nav>{['Overview','Transactions','Imports','History'].map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
+      <nav>{['Overview','Reconciliation','Transactions','Imports','History'].map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
       <footer>UPI · INR <br/>Synthetic data only</footer>
     </aside>
     <main><header className="line"><div>Workspace　/　<b>{active}</b></div><span>{data?'●  Connected':data===null?'Offline':'Connecting…'}</span></header>
     <article>
-    <div className="line heading"><h1>{{Overview:'Payment overview',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
+    <div className="line heading"><h1>{{Overview:'Payment overview',Reconciliation:'Three-way reconciliation',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
       <div className="line"><button className="refresh" title="Refresh data" aria-label="Refresh data" onClick={()=>refresh(x=>x+1)}><Icon name="Refresh"/></button>
       {active!=='Imports'&&data?.enabled&&<button className="primary" onClick={()=>go('Imports')}><Icon name="Imports"/>Import files</button>}</div>
     </div>
     {message&&<p role="status">{message}</p>}
     {data===null?<p role="alert">Dashboard unavailable. Start the updated Spring Boot server and refresh.</p>:data&&<>
-      {view==='Overview'&&<Metrics data={data}/>}
-      {view==='Imports'?data.enabled?<Upload done={msg=>{setView('History');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
+      {view==='Overview'&&<><Analytics {...{rev,open,go,selection,select}}/><h2 className="allImports">Import operations · All files</h2><Metrics data={data}/></>}
+      {view==='Reconciliation'?<Reconciliation rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
     </>}
     </article></main>
   </div>

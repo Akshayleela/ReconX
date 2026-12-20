@@ -47,6 +47,7 @@ class CsvImport implements ApplicationRunner {
             config.load(reader);
         }
         var cutoff = OffsetDateTime.parse(config.getProperty("cutoff"));
+        Map<String,Long> inputs = new HashMap<>();
         for (String source : List.of("ledger","switch","network")) {
             var start = OffsetDateTime.parse(config.getProperty(source+".start", config.getProperty("start")));
             var end = OffsetDateTime.parse(config.getProperty(source+".end", config.getProperty("end")));
@@ -63,9 +64,14 @@ class CsvImport implements ApplicationRunner {
                 values (?,?,?,?,?,?,?) on conflict do nothing returning id
                 """, Long.class, source,hash,start,end,cutoff,complete,complete && !end.isAfter(cutoff));
             if (ids.isEmpty()) {
+                inputs.put(source,db.queryForObject("""
+                    select id from imports where (source,sha256,starts,ends,cutoff,declared_complete)
+                    = (?,?,?,?,?,?)
+                    """,Long.class,source,hash,start,end,cutoff,complete));
                 System.out.println(source+" already imported");
                 continue;
             }
+            inputs.put(source,ids.getFirst());
             try (var parser = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true)
                     .setIgnoreEmptyLines(false).get().parse(new InputStreamReader(
                         new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()))) {
@@ -94,6 +100,8 @@ class CsvImport implements ApplicationRunner {
                 summary.put(source,counts);
             }
         }
+        db.update("insert into snapshots(ledger,switch_file,network) values (?,?,?) on conflict do nothing",
+            inputs.get("ledger"),inputs.get("switch"),inputs.get("network"));
         return summary;
     }
 

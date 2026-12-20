@@ -4,7 +4,7 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 2 of 12** — The dashboard and CLI share the same synthetic INR importer. Matching is planned for Day 3.
+**Day 4 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
 
 ## Run locally on Windows
 
@@ -20,7 +20,7 @@ Flyway migrates reconx_test during verification and reconx during import or star
 
 ```powershell
 ./reconx.ps1 verify
-./reconx.ps1 import
+./reconx.ps1 import fixtures/day3
 ./reconx.ps1 serve
 ```
 
@@ -31,7 +31,7 @@ To generate an additional deterministic batch, run these commands after verifica
 ./reconx.ps1 import synthetic-batch
 ```
 
-The importer reads coverage.properties and three CSVs as a single transaction. Missing files, malformed CSV syntax or incorrect headers abort the batch. Invalid values are recorded in import_rows and mark coverage incomplete. Matching file hashes and coverage declarations skip replay. Limits are 16 MiB and 100,000 rows per CSV. Use one physical line per event. The bundled example should yield six events, one repeat and one reject.
+The importer reads coverage.properties and three CSVs as a single transaction. Missing files, malformed CSV syntax or incorrect headers abort the batch. Invalid values are recorded in import_rows and mark coverage incomplete. Matching file hashes and coverage declarations skip replay. Limits are 16 MiB and 100,000 rows per CSV. Use one physical line per event. The Day 2 example should yield six events, one repeat and one reject.
 
 In a second terminal run
 
@@ -43,7 +43,23 @@ npm.cmd --prefix frontend run dev
 
 Open [ReconX](http://127.0.0.1:5173) or the URL Vite prints. Open Import files and select ledger.csv, switch.csv, network.csv and coverage.properties together. Replaying the same batch adds no rows. In Import history, click a file number for line-level reasons. Transactions searches payment IDs, event IDs and RRNs across accepted events. Counts describe imported rows, not financial discrepancies. Refresh after CLI imports. The [dashboard API](http://127.0.0.1:8080/api/dashboard) shows source counts. Stop the servers with Ctrl+C. Optional Compose users can override RECONX_DB_URL for runtime. Tests use the system database on 5432.
 
-## The first case to try
+## Read the dashboard
+
+Overview opens the latest cutoff. Select a trend bar or use the batch selector to inspect another snapshot. Each bar compares the proportions cleared, under review and pending. Cleared includes matched and fully reversed payments. Partial files can depress this rate. Overlapping batches are never added together.
+
+Gross debits include extra postings. Recorded reversals include invalid links. Principal to investigate counts only quantifiable findings. A dash means an amount is unknown. Click an exception type to open its reconciliation results. Import operations below the analytics always covers all files.
+
+GET /api/reconciliation/analytics?page=0 returns up to six summaries in descending cutoff order with X-Has-More indicating another page. The endpoint recomputes each report in memory. Large-batch performance remains unmeasured.
+
+## Review a batch
+
+Run `./reconx.ps1 import fixtures/day3` after verification or upload the three source CSVs and coverage.properties. Keep expected.csv separate for tests. Open Reconciliation and choose the batch. Filter by Needs review, then click RX-7 to compare two ledger debits with one confirmed credit. RX-10 shows a timeout followed by a confirmed credit. The eleven examples yield seven reviews, one pending and three cleared. The ₹500 review total includes one ₹250 excess debit and one ₹250 failed payment with no linked reversal. It is not a confirmed loss.
+
+Imports made before migration V3 need one replay to link the files. Replaying an existing batch keeps its original number. Use the selector to revisit it. The lower import operations section counts events across imports. Reconciliation counts distinct payment IDs within one batch.
+
+GET /api/reconciliation lists snapshots. GET /api/reconciliation/{id} evaluates the pinned inputs under the current rules, with event IDs, file numbers and CSV lines. This version computes one primary finding per payment in memory and paginates in the browser. Large-scale benchmarking and persistent decision history remain pending.
+
+## Planned late-report demo
 
 A customer reports a ₹2,400 debit. The switch timed out and the network file stops five minutes before the payment. A missing row tells the analyst very little. When the next report confirms a successful credit, the analyst can explain the timeout without recommending a second payment. If it instead confirms failure, ReconX checks for a linked reversal.
 
