@@ -17,7 +17,10 @@ final class Reconciliation {
     record Event(long file, long line, String source, String id, String payment, String rrn,
                  Instant time, String amount, String type, String detail, boolean conflict) {}
     record Finding(String status, String reason, String reviewPaise, List<Event> events) {}
-    record Report(String version, List<Input> inputs, Map<String,Finding> cases, String reviewPaise) {}
+    record Report(String version, List<Input> inputs, Map<String,Finding> cases, String reviewPaise) {
+        @com.fasterxml.jackson.annotation.JsonProperty("reversals")
+        public Map<String,ReversalGuard> reversals() { return ReversalGuard.evaluate(this); }
+    }
 
     static Report run(List<Input> inputs, List<Event> events) {
         var groups = events.stream().collect(Collectors.groupingBy(Event::payment));

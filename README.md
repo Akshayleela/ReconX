@@ -4,7 +4,7 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 6 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+**Day 7 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
 
 ## Run locally on Windows
 
@@ -58,6 +58,12 @@ Choose Exceptions and select a batch. Combine payment, event or RRN search with 
 Open RX-7 to compare separate ledger debits with the switch and network. Use Next or Previous to stay within the filtered list. Back to queue preserves the current filters. Rejected rows appear in evidence without a guessed timestamp. Cleared payments remain accessible under Reconciliation. Open the case panel below the evidence to record your decision.
 
 Run `node --test frontend/test/queue.test.js` from the repository root to verify queue filtering, sorting, date boundaries and amount parsing.
+
+## Monitor reversals
+
+After verification run `./reconx.ps1 import fixtures/day7` and open ReversalGuard. Select the batch with the 13 April 2026 midnight IST cutoff. Click a payment to inspect the deadline, evidence and rule. Filters affect the table only. Estimates use the batch cutoff or linked return date and remain separate from principal. Escalations are visual prompts only.
+
+RG-1.0 models [RBI 2019 annex 4](https://rbi.org.in/commonman/Upload/English/Notification/PDFs/NT6720092019.pdf#page=4) for synthetic domestic UPI. Our test codes UNCREDITABLE_EXTERNAL and MERCHANT_NO_CONFIRMATION_EXTERNAL assert qualifying failures outside customer control for transfers and merchant payments respectively. These are local test conventions. Unsupported incidents, uncertain eligibility and insufficient coverage receive no estimate. Verify current rules before operational use. A late return estimate does not establish unpaid compensation.
 
 ## Manage a case
 
