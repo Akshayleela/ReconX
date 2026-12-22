@@ -15,11 +15,13 @@ class Reports {
 
     Reconciliation.Report report(long id) {
         var inputs = db.query("""
-            select i.* from snapshots s join imports i on i.id in (s.ledger,s.switch_file,s.network)
+            select i.*, (select count(*) from import_rows r where r.import_id=i.id) as row_count
+            from snapshots s join imports i on i.id in (s.ledger,s.switch_file,s.network)
             where s.id=? order by i.source
             """,(r,n)->new Reconciliation.Input(r.getLong("id"),r.getString("source"),
                 r.getTimestamp("starts").toInstant(),r.getTimestamp("ends").toInstant(),
-                r.getTimestamp("cutoff").toInstant(),r.getBoolean("complete")),id);
+                r.getTimestamp("cutoff").toInstant(),r.getBoolean("complete"),
+                r.getString("sha256"),r.getBoolean("declared_complete"),r.getLong("row_count")),id);
         if (inputs.size()!=3) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var events = db.query("""
             with evidence as (

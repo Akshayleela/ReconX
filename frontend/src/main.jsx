@@ -5,6 +5,7 @@ import {createRoot} from 'react-dom/client'
 import './style.css'
 
 const paths = {
+  Reports:'M5 2h10l4 4v16H5zM9 17v-4m3 4V8m3 9v-6',
   ReversalGuard:'M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v6l4 2',
   Exceptions:'M10 3a7 7 0 1 0 0 14 7 7 0 1 0 0-14M15 15l6 6M10 7v3m0 3v.1',
   Reconciliation:'M2 6h9m4 0h7M2 12h4m4 0h12M2 18h9m4 0h7M11 4h4v4h-4zM6 10h4v4H6zM11 16h4v4h-4z',
@@ -140,19 +141,19 @@ function App(){
   return <div className="app">
     <aside><div className="brand"><svg width="34" height="34" viewBox="0 0 34 34"><path fill="#4be0c0" d="M0 4h10l9 13-9 13H0l9-13zM22 4h11l-9 12-5-7zM19 25l5-7 9 12H22z"/></svg>ReconX</div>
       <small>Workspace</small>
-      <nav>{['Overview','Reconciliation','Exceptions','ReversalGuard','Transactions','Imports','History'].map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
+      <nav>{['Overview','Reconciliation','Exceptions','ReversalGuard','Reports','Transactions','Imports','History'].map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
       <footer>UPI · INR <br/>Synthetic data only</footer>
     </aside>
     <main><header className="line"><div>Workspace　/　<b>{active}</b></div><span>{data?'●  Connected':data===null?'Offline':'Connecting…'}</span></header>
     <article>
-    <div className="line heading"><h1>{{Overview:'Payment overview',ReversalGuard:'ReversalGuard',Exceptions:'Investigation center',Reconciliation:'Three-way reconciliation',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
+    <div className="line heading"><h1>{{Reports:'Financial exposure & reporting',Overview:'Payment overview',ReversalGuard:'ReversalGuard',Exceptions:'Investigation center',Reconciliation:'Three-way reconciliation',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
       <div className="line"><button className="refresh" title="Refresh data" aria-label="Refresh data" onClick={()=>refresh(x=>x+1)}><Icon name="Refresh"/></button>
       {active!=='Imports'&&data?.enabled&&<button className="primary" onClick={()=>go('Imports')}><Icon name="Imports"/>Import files</button>}</div>
     </div>
     {message&&<p role="status">{message}</p>}
     {data===null?<p role="alert">Dashboard unavailable. Start the updated Spring Boot server and refresh.</p>:data&&<>
       {view==='Overview'&&<><Analytics {...{rev,open,go,selection,select}}/><h2 className="allImports">Import operations · All files</h2><Metrics data={data}/></>}
-      {['Reconciliation','Exceptions','ReversalGuard'].includes(view)?<Reconciliation guard={view==='ReversalGuard'} enabled={data.enabled} key={view} exceptions={view==='Exceptions'} rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
+      {['Reconciliation','Exceptions','ReversalGuard','Reports'].includes(view)?<Reconciliation reporting={view==='Reports'} guard={view==='ReversalGuard'} enabled={data.enabled} key={view} exceptions={view==='Exceptions'} rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
     </>}
     </article></main>
   </div>

@@ -169,3 +169,16 @@ p{margin:12px 0;color:#52647a}
 .auditRow span,.auditRow time,.casePanel form span{font-size:12px;color:#52647a}
 .casePanel [role=alert]{padding:10px 0}
 .casePanel [role=alert] button{display:inline}
+
+.reports{margin-bottom:18px;overflow-wrap:anywhere}
+.reports summary{cursor:pointer;color:#176764;font-weight:600}
+.reports details{min-width:0;max-width:100%}
+.reports pre{background:#102d43;color:#dcfaf4;max-height:340px;overflow:auto;padding:16px;border-radius:10px}
+.reports small{display:block;margin-top:16px;text-transform:none;letter-spacing:normal}
+.reports code{color:#425971}
+.reports input[type=checkbox]{width:auto;height:auto}
+.reports .line{row-gap:14px;margin-bottom:12px}
+.sourceCheck{border-top:1px solid #dfe7ef;padding:16px 0;line-height:1.7}
+.sourceCheck .verified,.sourceCheck .different{padding:12px;margin-top:10px;border-radius:8px}
+.sourceCheck .verified{background:#e6faf4;color:#00634e}
+.sourceCheck .different{background:#fff4df;color:#834507}

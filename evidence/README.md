@@ -68,3 +68,20 @@ Seven Maven tests and two Node tests passed. Vite built successfully. The live A
 ## Day 7 · ReversalGuard
 
 Codex (GPT-6 per session description, effort unavailable) checked the 2019 RBI annex and added [six synthetic cases](../fixtures/day7) and [calendar tests](../backend/src/test/java/in/reconx/GuardTest.java). The first test expected six assessments and received zero. Maven verification then passed eight tests, including replay, reordered inputs, midnight IST, separate principal and unknown eligibility. Two existing Node queue tests and the Vite build passed. The local Vite proxy returned two overdue items, one late return, one due at cutoff, one upcoming and one unknown. Estimated delay amount was ₹400. Browser rendering was not verified.
+## Day 8 · Financial exposure and reporting
+
+Codex (GPT-6 per session description, effort unavailable) extended the existing snapshot response with stored CSV hashes and declared coverage. The browser reconciles integer principal against the API before export. Analyst actions remain separate from computed findings and free text requires opt-in. No matching rule changed.
+
+The new Node tests first failed with a missing report module. After implementation all four Node tests passed, covering large amounts, unknown estimates, mismatched totals, reordered evidence, replay and redaction. Maven verify passed eight tests against reconx_test and Vite built successfully. The sandbox timed out on loopback. Retrying with local access exercised CSV and JSON generation through the preview API across six batches. Batch 8 returned ₹1,250 principal and ₹400 estimated compensation. Batch 5 CASE-601 had six actions at verification. Browser download clicks remain unverified.
+
+### Day 8 · Verify Evidence
+
+Codex (GPT-6 per session description, effort unavailable) added local Web Crypto comparison against each stored source digest. The initial test failed because verify.js was absent. All six Node tests subsequently passed, including renamed files, whitespace, line endings, changed amounts and file limits. Eight Maven tests passed and Vite built successfully. The verifier checks exact bytes only. Browser file selection remains untested.
+
+### Day 8 · Dual-layer verification
+
+Codex (GPT-6 per session description, effort unavailable) added a source row count to avoid relying on incomplete report projections. The first Node run failed with a missing comparison module. Eight Maven tests against reconx_test, ten Node tests and the production build passed. The preview API supplied all 19 Batch 8 rows. Adding a blank line preserved the transaction comparison. Separate in-memory edits identified GL71 amount_paise, GN71 outcome and GS71 status. Batch 1 ledger triggered the original-file fallback. Browser file selection remains untested.
+
+### Day 8 · RRN leading zeros
+
+Codex (GPT-6 per session description, effort unavailable) added an advisory warning after strict comparison. The regression test initially received an undefined warning flag. All 11 Node and 8 Maven tests then passed, and Vite built successfully. Replacing 00701 with 701 in memory in the Day 7 ledger produced one flagged RRN mismatch and six unchanged records. Browser rendering was not tested.

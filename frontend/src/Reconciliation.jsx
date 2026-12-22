@@ -1,3 +1,4 @@
+import Reporting from './Reporting.jsx'
 import ReversalGuard from './ReversalGuard.jsx'
 import React, {useEffect, useState} from 'react'
 import {titles,money,date,Badge,Evidence} from './Evidence.jsx'
@@ -45,7 +46,7 @@ function Results({report,initial,batch,enabled}){
   </>
 }
 
-export default function Reconciliation({rev,go,initial,exceptions,enabled,guard}){
+export default function Reconciliation({rev,go,initial,exceptions,enabled,guard,reporting}){
   const [list,setList]=useState()
   const [id,setId]=useState(initial?.id)
   const [report,setReport]=useState()
@@ -74,10 +75,10 @@ export default function Reconciliation({rev,go,initial,exceptions,enabled,guard}
   if(!list)return <p>Loading batches…</p>
   if(!list.length)return <section><h2>No linked files yet</h2><p>Import the three CSVs and coverage.properties together. Reimport older files to link them without adding duplicate events.</p><button onClick={()=>go('Imports')}>Import files →</button></section>
   return <>
-    <div className="line batch"><select aria-label="Batch" value={id||list[0].id} onChange={e=>setId(e.target.value)}>
+    <div className="line batch"><select aria-label="Batch" value={id||list[0].id} onChange={e=>{setReport(null);setId(e.target.value)}}>
       {list.map(b=><option value={b.id} key={b.id}>Batch #{b.id} · Files {b.ledger}, {b.switch_file}, {b.network}</option>)}</select>
       {report&&<span>Cutoff {date(report.inputs[0].cutoff)} IST · {report.version}</span>}</div>
-    {report?React.createElement(guard?ReversalGuard:exceptions?Exceptions:Results,{
+    {report?React.createElement(reporting?Reporting:guard?ReversalGuard:exceptions?Exceptions:Results,{
       batch:Number(id||list[0].id),enabled,report,initial:Number(id)===initial?.id?initial:null
     }):<p>Matching payments…</p>}
   </>

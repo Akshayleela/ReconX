@@ -112,3 +112,26 @@ The dashboard will separate disputed principal, possible delay compensation and 
 | [Contributor instructions](AGENTS.md) | Engineering and data handling rules |
 
 The proposed public demo uses preloaded scenarios. The local serve command enables browser imports. Leave reconx.upload disabled in hosted environments. No banking credentials, payment initiation, automated refunds or live NPCI integration are planned.
+## Day 8 · Financial exposure and reporting
+
+Open Reports and select one batch. Download CSV for counts by finding and the batch total. Amounts are integer INR paise. Import monetary columns as text in spreadsheet software to preserve large values. Blank amounts mean unquantified or inapplicable. The total includes only quantified principal. Never add the separate delay estimate to principal or sum overlapping batches.
+
+Choose a payment and download investigation JSON. Compare the file SHA-256 values against the original synthetic CSVs and check coverage, cutoff, rule versions and cited lines. Retrieval references are replaced with per-report labels. Local case actions span batches and can postdate the cutoff. Free text is excluded unless explicitly selected. Refresh to pick up new actions.
+
+Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\reconx-5-CASE-601.json` with your downloaded filename and compare with the displayed report digest. Identical inputs, database IDs, rules, action revisions and note settings reproduce the same export in this build. The digest checks file integrity against a saved value. It provides no signature or proof of origin.
+
+Run `node --test frontend/test/*.test.js` and `npm.cmd --prefix frontend run build` alongside `./reconx.ps1 verify`.
+
+### Verify a source CSV
+
+In Reports, select the batch and scroll to Source manifest. Click Verify Evidence beside the corresponding source and choose the CSV (maximum 16 MiB). For the Day 7 batch, try fixtures/day7/ledger.csv beside ledger. The browser compares raw bytes using SHA-256 without sending or importing the selected file. A renamed copy matches. A space or different line ending changes the fingerprint. A mismatch alone cannot identify changed transactions.
+
+### Compare transaction fields
+
+When the bytes differ, Verify Evidence compares the selected CSV with stored source events. If the report omits rows, collapses repeats or contains rejections, choose the original CSV when prompted. Its fingerprint must match the manifest. Both files stay local. A comparison covers only the supplied snapshot, including when the coverage is partial.
+
+Use the source-specific header and UTF-8 with one physical line per event. The comparison ignores blank lines, surrounding spaces in unquoted fields, equivalent timestamp offsets and padding on positive integer amounts. It preserves reference leading zeros, quoted spaces, repeated occurrences and internal spaces. It reports row reordering separately. This comparison does not validate import eligibility.
+
+To try it, copy fixtures/day7/ledger.csv and append a blank line. Verify the copy against the Day 7 ledger. The fingerprint differs while transaction fields match. Then change GL71 from 25000 to 25001 paise. Verify again to see both amounts and line numbers. Identical occurrences pair first, then remaining records pair by event ID. A changed event ID appears as missing and added. Pairing multiple different rows under the same ID can be ambiguous.
+
+Verify Evidence flags a possible Excel formatting issue when a numeric RRN loses only leading zeros, such as 00701 becoming 701. The row remains Changed. Check the original CSV as plain text and import the RRN column as Text. The warning cannot identify which software edited the file.

@@ -8,7 +8,8 @@ import java.util.stream.Collectors;
 final class Reconciliation {
     static final String VERSION = "RX-1.1";
 
-    record Input(long file, String source, Instant start, Instant end, Instant cutoff, boolean complete) {
+    record Input(long file, String source, Instant start, Instant end, Instant cutoff, boolean complete,
+                 String sha256, boolean declaredComplete, long rowCount) {
         boolean covers(Instant at) {
             return complete && !at.isBefore(start) && at.isBefore(end) && !at.isAfter(cutoff);
         }
