@@ -135,3 +135,19 @@ Use the source-specific header and UTF-8 with one physical line per event. The c
 To try it, copy fixtures/day7/ledger.csv and append a blank line. Verify the copy against the Day 7 ledger. The fingerprint differs while transaction fields match. Then change GL71 from 25000 to 25001 paise. Verify again to see both amounts and line numbers. Identical occurrences pair first, then remaining records pair by event ID. A changed event ID appears as missing and added. Pairing multiple different rows under the same ID can be ambiguous.
 
 Verify Evidence flags a possible Excel formatting issue when a numeric RRN loses only leading zeros, such as 00701 becoming 701. The row remains Changed. Check the original CSV as plain text and import the RRN column as Text. The warning cannot identify which software edited the file.
+
+## Day 9 · Automated checks
+
+GitHub Actions runs [ReconX checks](.github/workflows/checks.yml) on pushes, pull requests and manual dispatch. It uses Java 21, PostgreSQL 17, Node 24 and Chromium. The workflow builds the jar, runs Maven integration and Node tests, builds React and runs Playwright against the production bundle.
+
+For Windows with Edge installed, start PostgreSQL and use the saved local credentials described above. Install the locked frontend dependencies once after checkout or a lockfile change. From the project root run
+
+```powershell
+npm.cmd --prefix frontend ci
+$env:RECONX_BROWSER = 'msedge'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\reconx.ps1 check
+```
+
+For bundled Chromium instead, leave RECONX_BROWSER unset and run `npx playwright install chromium` inside frontend first. The browser suite starts its own Spring API on 18080 and Vite preview on 14173. Leave those ports free. It uses only the reconx_browser schema in reconx_test, created by Flyway, and replays the same synthetic Day 7 batch on subsequent runs. Reserve that schema for the suite.
+
+The test exercises upload, replay, investigation, keyboard navigation, financial CSV totals, redacted JSON and its digest, exact source verification and the RRN warning. Axe checks seven page states using WCAG 2.0 and 2.1 A/AA tags. Automated checks cover a subset of accessibility requirements. Screen reader and manual keyboard testing remain separate.

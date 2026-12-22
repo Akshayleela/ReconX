@@ -85,3 +85,9 @@ Codex (GPT-6 per session description, effort unavailable) added a source row cou
 ### Day 8 · RRN leading zeros
 
 Codex (GPT-6 per session description, effort unavailable) added an advisory warning after strict comparison. The regression test initially received an undefined warning flag. All 11 Node and 8 Maven tests then passed, and Vite built successfully. Replacing 00701 with 701 in memory in the Day 7 ledger produced one flagged RRN mismatch and six unchanged records. Browser rendering was not tested.
+
+## Day 9 · Integration, accessibility and end-to-end automation
+
+Codex (GPT-6 per session description, effort unavailable) added the [CI workflow](../.github/workflows/checks.yml) and [Playwright scenario](../frontend/e2e/operations.spec.js). Browser imports use a dedicated schema in reconx_test. The first Edge run found insufficient contrast in the header (4.42:1) and digest label (2.43:1). Darkened both and repeated the scans without disabling rules.
+
+The local reconx.ps1 check run passed eight Maven tests, eleven Node tests, a Vite production build and one Edge workflow with seven axe scans. The scenario replays the synthetic Day 7 upload, opens an investigation, uses Tab and Enter to access Reports, verifies the CSV totals and JSON digest, then checks the original ledger and an in-memory RRN edit. Hosted GitHub Actions with Chromium awaits publication by the repository owner. No manual screen reader assessment was performed.

@@ -2,6 +2,8 @@
 .env*
 !.env.example
 node_modules/
+frontend/test-results/
+frontend/playwright-report/
 dist/
 target/
 *.log
