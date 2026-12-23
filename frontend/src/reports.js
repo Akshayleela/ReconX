@@ -38,9 +38,13 @@ export function summaryCsv(report,batch){
 export function packet(report,batch,payment,history,notes){
   const {events,...finding}=report.cases[payment]
   const refs=new Map()
-  const evidence=[...events].sort((a,b)=>a.file-b.file||a.line-b.line).map(({rrn,...row})=>{
+  const networkCodes=new Set(['UNCREDITABLE_EXTERNAL','MERCHANT_NO_CONFIRMATION_EXTERNAL','NOT_CREDITED','UNKNOWN'])
+  const evidence=[...events].sort((a,b)=>a.file-b.file||a.line-b.line).map(event=>{
+    const {file,line,id,payment,source,time,amount,type,detail,conflict,rrn}=event
     if(rrn&&!refs.has(rrn))refs.set(rrn,'ref-'+(refs.size+1))
-    return {...row,reference:refs.get(rrn)??null}
+    const redact=source==='network'&&type!=='REJECTED'&&detail&&!networkCodes.has(detail)
+    return {file,line,id,payment,source,time,amount,type,detail:redact?'[redacted]':detail,
+      conflict,reference:refs.get(rrn)??null}
   })
   const calculation=finding.reviewPaise==null?null:finding.status==='DUPLICATE_DEBIT'
     ?'Unit debit × (distinct debits − linked reversals − one confirmed credit)'
@@ -52,6 +56,7 @@ export function packet(report,batch,payment,history,notes){
     finding,calculation,evidence,
     reversal:Object.hasOwn(report.reversals,payment)?report.reversals[payment]:null,
     analystHistoryAcrossBatches:history==null?null:[...history].sort((a,b)=>a.revision-b.revision)
-      .map(({text,...action})=>notes?{...action,text}:action)
+      .map(({revision,batch,recorded_at,actor,action,state,finding,rule_version,text})=>
+        ({revision,batch,recorded_at,actor,action,state,finding,rule_version,text:notes?text:undefined}))
   },null,2)+'\n'
 }

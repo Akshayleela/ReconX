@@ -123,13 +123,13 @@ function Investigation({report,batch,payment,enabled}){
   const f=report.cases[payment]
   return <>
     <p><Badge status={f.status}/>　{f.reason}</p>
-    <p>{f.events.length} evidence rows · Review principal {money(f.reviewPaise)} · Retrieval references masked</p>
+    <p>{f.events.length} evidence rows · Review principal {money(f.reviewPaise)} · References masked · Free-form network reasons hidden</p>
     {failed?<p role="alert">Case history unavailable. Refresh before downloading.</p>:enabled?
       history?<div className="line"><span>{history.length} actions across batches · as loaded</span>
         {!!history.length&&<label><input type="checkbox" checked={notes} onChange={e=>include(e.target.checked)}/> Include unredacted notes and reasons</label>}</div>
       :<p>Loading audit history…</p>:<p>Snapshot only · local history disabled</p>}
     <div className="line"><button className="primary" disabled={enabled&&!history}
-      onClick={()=>download('reconx-'+batch+'-'+payment+'.json',body,'application/json')}>Download investigation JSON</button>
+      onClick={()=>download('reconx-'+batch+'-investigation.json',body,'application/json')}>Download investigation JSON</button>
       <details><summary>Preview evidence</summary><pre>{body}</pre></details></div>
     {digest?.body===body&&(!enabled||history)&&<small>Report SHA-256 <code>{digest.hash}</code></small>}
   </>

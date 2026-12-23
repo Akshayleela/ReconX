@@ -24,7 +24,9 @@ class DashboardTest {
         mvc.perform(request).andExpect(jsonPath("$.size()").value(0));
         mvc.perform(get("/api/dashboard")).andExpect(jsonPath("$.stats.accepted").value(6))
             .andExpect(jsonPath("$.stats.rejected").value(1)).andExpect(jsonPath("$.stats.repeated").value(1));
-        mvc.perform(get("/api/events?q=0001&source=ledger")).andExpect(jsonPath("$[0].amount").value("240000"));
+        mvc.perform(get("/api/events?q=0001&source=ledger"))
+            .andExpect(header().string("Cache-Control","no-store"))
+            .andExpect(jsonPath("$[0].amount").value("240000"));
         mvc.perform(multipart("/api/imports").file("files",new byte[0])
             .header("X-ReconX","local")).andExpect(status().isBadRequest());
     }

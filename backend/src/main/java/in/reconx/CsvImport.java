@@ -86,7 +86,7 @@ class CsvImport implements ApplicationRunner {
                 String header = "event_id,payment_id,rrn,occurred_at,amount_paise,currency,"+HEADERS.get(source);
                 if (!parser.getHeaderNames().equals(List.of(header.split(","))))
                     throw new IOException("Invalid header for "+source);
-                int rejected = 0;
+                var pending = new ArrayList<Line>(512);
                 Map<String,Integer> counts = new TreeMap<>();
                 for (CSVRecord row : parser) {
                     if (row.getRecordNumber()>100000) throw new IOException("Row limit exceeded");
@@ -99,24 +99,20 @@ class CsvImport implements ApplicationRunner {
                             """,payment,inputs.get(source),parser.getCurrentLineNumber());
                         continue;
                     }
-                    String result, reason = null;
+                    Object[] event=null;
+                    String reason=null;
                     try {
-                        result = save(source,row,start,end,cutoff);
+                        event = validate(source,row,start,end,cutoff);
                     } catch (IllegalArgumentException | DateTimeParseException e) {
-                        result = "REJECTED";
                         reason = e instanceof NumberFormatException ? "Invalid amount" :
                             e instanceof DateTimeParseException ? "Invalid timestamp" : e.getMessage();
-                        rejected++;
                     }
-                    counts.merge(result,1,Integer::sum);
-                    db.update("""
-                        insert into import_rows(import_id,line_no,event_id,result,reason,rejected_payment_id)
-                        values (?,?,?,?,?,?)
-                        """, ids.getFirst(),parser.getCurrentLineNumber(),row.get(0),result,reason,
-                        result.equals("REJECTED") ? payment : null);
+                    pending.add(new Line(parser.getCurrentLineNumber(),row.get(0),payment,event,reason));
+                    if (pending.size()==512) flush(ids.getFirst(),pending,counts);
                 }
                 if (replay) continue;
-                if (rejected>0) db.update("update imports set complete=false where id=?",ids.getFirst());
+                flush(ids.getFirst(),pending,counts);
+                if (counts.containsKey("REJECTED")) db.update("update imports set complete=false where id=?",ids.getFirst());
                 System.out.println(source+" "+counts);
                 summary.put(source,counts);
             }
@@ -128,14 +124,52 @@ class CsvImport implements ApplicationRunner {
         return summary;
     }
 
-    private String save(String source, CSVRecord r, OffsetDateTime start,
+    private record Line(long number,String id,String payment,Object[] event,String reason) {}
+
+    private void flush(long file,List<Line> lines,Map<String,Integer> counts) {
+        if (lines.isEmpty()) return;
+        // All rows in a chunk share one source. Consume each returned ID once, in CSV order.
+        var params=new ArrayList<Object[]>();
+        for (var line:lines) if (line.event()!=null) params.add(line.event());
+        var inserted=new HashSet<String>();
+        if (!params.isEmpty()) {
+            String values=String.join(",",Collections.nCopies(params.size(),"(?,?,?,?,?,?,?,?,?)"));
+            inserted.addAll(db.queryForList("insert into events values "+values+
+                " on conflict do nothing returning event_id",String.class,flatten(params)));
+        }
+        params.clear();
+        for (var line:lines) {
+            String reason=line.reason();
+            String result;
+            if (reason!=null) result="REJECTED";
+            else if (line.event()==null) result="DEFERRED";
+            else if (inserted.remove(line.id())) result="ACCEPTED";
+            else if (identical(line.event())) result="REPEATED";
+            else {
+                result="REJECTED";
+                reason="Conflicting event ID";
+            }
+            counts.merge(result,1,Integer::sum);
+            params.add(new Object[]{file,line.number(),line.id(),result,reason,reason!=null?line.payment():null});
+        }
+        String values=String.join(",",Collections.nCopies(params.size(),"(?,?,?,?,?,?)"));
+        db.update("insert into import_rows(import_id,line_no,event_id,result,reason,rejected_payment_id) values "+
+            values,flatten(params));
+        lines.clear();
+    }
+
+    private static Object[] flatten(List<Object[]> rows) {
+        return rows.stream().flatMap(Arrays::stream).toArray();
+    }
+
+    private Object[] validate(String source, CSVRecord r, OffsetDateTime start,
                         OffsetDateTime end, OffsetDateTime cutoff) {
         if (r.size()!=8 || r.get(0).isBlank() || r.get(1).isBlank() || r.get(2).isBlank())
             throw new IllegalArgumentException("Missing identifier or invalid field count");
         var time = OffsetDateTime.parse(r.get(3));
         if (time.isBefore(start) || !time.isBefore(end))
             throw new IllegalArgumentException("Outside coverage");
-        if (time.isAfter(cutoff)) return "DEFERRED";
+        if (time.isAfter(cutoff)) return null;
         long amount = Long.parseLong(r.get(4));
         if (amount<=0 || !"INR".equals(r.get(5))) throw new IllegalArgumentException("Invalid amount or currency");
         String type = r.get(6), detail = r.get(7);
@@ -147,14 +181,14 @@ class CsvImport implements ApplicationRunner {
             default -> Set.of("CREDIT_CONFIRMED","FAILED","PENDING").contains(type);
         };
         if (!valid) throw new IllegalArgumentException("Invalid event fields");
-        Object[] fields = {source,r.get(0),r.get(1),r.get(2),time,amount,"INR",type,detail};
-        if (db.update("insert into events values (?,?,?,?,?,?,?,?,?) on conflict do nothing",fields)==1)
-            return "ACCEPTED";
-        if (Boolean.TRUE.equals(db.queryForObject("""
+        return new Object[]{source,r.get(0),r.get(1),r.get(2),time,amount,"INR",type,detail};
+    }
+
+    private boolean identical(Object[] fields) {
+        return Boolean.TRUE.equals(db.queryForObject("""
             select exists(select 1 from events where
             (source,event_id,payment_id,rrn,occurred_at,amount_paise,currency,event_type,detail)
             = (?,?,?,?,?,?,?,?,?))
-            """,Boolean.class,fields))) return "REPEATED";
-        throw new IllegalArgumentException("Conflicting event ID");
+            """,Boolean.class,fields));
     }
 }

@@ -1,4 +1,4 @@
-param([ValidateSet('verify','serve','import','check')] [string]$Action='verify',
+param([ValidateSet('verify','serve','import','check','benchmark')] [string]$Action='verify',
       [string]$Folder='fixtures/day2')
 $ErrorActionPreference='Stop'
 $old = $env:RECONX_DB_PASSWORD
@@ -7,6 +7,9 @@ try {
         $env:RECONX_DB_PASSWORD = (Import-Clixml "$env:LOCALAPPDATA\ReconX-db.xml").GetNetworkCredential().Password
     }
     switch ($Action) {
+        benchmark {
+            mvn.cmd -f "$PSScriptRoot/backend/pom.xml" "-Dtest=AttemptBenchmark" "-DargLine=-Xmx1536m" test
+        }
         check {
             mvn.cmd -f "$PSScriptRoot/backend/pom.xml" verify
             if ($LASTEXITCODE) { throw "Backend verification failed" }

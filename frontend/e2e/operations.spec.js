@@ -53,7 +53,9 @@ test('import, replay, inspect exposure and verify a changed ledger',async({page}
   await page.getByLabel('Report payment').selectOption('RG-1')
   const download=page.waitForEvent('download')
   await page.getByRole('button',{name:'Download investigation JSON'}).click()
-  const bytes=await readFile(await (await download).path())
+  const investigation=await download
+  expect(investigation.suggestedFilename()).toMatch(/^reconx-\d+-investigation\.json$/)
+  const bytes=await readFile(await investigation.path())
   expect(JSON.parse(bytes)).toMatchObject({payment:'RG-1',finding:{reviewPaise:'25000'}})
   expect(bytes.toString()).not.toContain('00701')
   await expect(page.getByText(createHash('sha256').update(bytes).digest('hex'))).toBeVisible()

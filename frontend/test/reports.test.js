@@ -8,6 +8,13 @@ const cases={'007':{events,status:'DUPLICATE_DEBIT',reviewPaise:'900719925474099
 const report={cases,inputs:[{file:2},{file:1}],version:'RX',reviewPaise:cases['007'].reviewPaise,
   reversals:{A:{estimate:null},'007':{estimate:'10000'}}}
 
+test('unreviewed fields and free-form network details stay out of default downloads',()=>{
+  const sample=structuredClone(report)
+  Object.assign(sample.cases['007'].events[0],{source:'network',detail:'PRIVATE',extra:'PRIVATE'})
+  const result=packet(sample,3,'007',[{revision:1,text:'PRIVATE',extra:'PRIVATE'}],false)
+  assert.doesNotMatch(result,/PRIVATE/)
+})
+
 test('exact principal, separate estimates and unknowns',()=>{
   const s=summarize(report)
   assert.equal(s.principal,report.reviewPaise)

@@ -4,7 +4,7 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 7 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+**Day 10 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
 
 ## Run locally on Windows
 
@@ -49,7 +49,7 @@ Overview opens the latest cutoff. Select a trend bar or use the batch selector t
 
 Gross debits include extra postings. Recorded reversals include invalid links. Principal to investigate counts only quantifiable findings. A dash means an amount is unknown. Click an exception type to open its filtered investigation queue. Import operations below the analytics always covers all files.
 
-GET /api/reconciliation/analytics?page=0 returns up to six summaries in descending cutoff order with X-Has-More indicating another page. The endpoint recomputes each report in memory. Large-batch performance remains unmeasured.
+GET /api/reconciliation/analytics?page=0 returns up to six summaries in descending cutoff order with X-Has-More indicating another page. The endpoint recomputes each report in memory. The [100,000-attempt benchmark](docs/DAY10.md) measures one batch. Multi-batch HTTP latency remains unmeasured.
 
 ## Investigate exceptions
 
@@ -85,7 +85,7 @@ Run `./reconx.ps1 import fixtures/day3` after verification or upload the three s
 
 Imports made before migration V3 need one replay to link the files. Replaying an existing batch keeps its original number. Use the selector to revisit it. The lower import operations section counts events across imports. Reconciliation counts distinct payment IDs within one batch.
 
-GET /api/reconciliation lists snapshots. GET /api/reconciliation/{id} evaluates the pinned inputs under the current rules, with event IDs, file numbers and CSV lines. This version computes one primary finding per payment in memory and paginates in the browser. Large-scale benchmarking remains pending.
+GET /api/reconciliation lists snapshots. GET /api/reconciliation/{id} evaluates the pinned inputs under the current rules, with event IDs, file numbers and CSV lines. This version computes one primary finding per payment in memory and paginates in the browser. See the [benchmark and privacy review](docs/DAY10.md) for scope and limits.
 
 ## Planned late-report demo
 
@@ -118,7 +118,7 @@ Open Reports and select one batch. Download CSV for counts by finding and the ba
 
 Choose a payment and download investigation JSON. Compare the file SHA-256 values against the original synthetic CSVs and check coverage, cutoff, rule versions and cited lines. Retrieval references are replaced with per-report labels. Local case actions span batches and can postdate the cutoff. Free text is excluded unless explicitly selected. Refresh to pick up new actions.
 
-Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\reconx-5-CASE-601.json` with your downloaded filename and compare with the displayed report digest. Identical inputs, database IDs, rules, action revisions and note settings reproduce the same export in this build. The digest checks file integrity against a saved value. It provides no signature or proof of origin.
+Run `Get-FileHash -Algorithm SHA256 -LiteralPath .\reconx-5-investigation.json` with your downloaded filename and compare with the displayed report digest. Identical inputs, database IDs, rules, action revisions and note settings reproduce the same export in this build. The digest checks file integrity against a saved value. It provides no signature or proof of origin.
 
 Run `node --test frontend/test/*.test.js` and `npm.cmd --prefix frontend run build` alongside `./reconx.ps1 verify`.
 
@@ -151,3 +151,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\reconx.ps1 check
 For bundled Chromium instead, leave RECONX_BROWSER unset and run `npx playwright install chromium` inside frontend first. The browser suite starts its own Spring API on 18080 and Vite preview on 14173. Leave those ports free. It uses only the reconx_browser schema in reconx_test, created by Flyway, and replays the same synthetic Day 7 batch on subsequent runs. Reserve that schema for the suite.
 
 The test exercises upload, replay, investigation, keyboard navigation, financial CSV totals, redacted JSON and its digest, exact source verification and the RRN warning. Axe checks seven page states using WCAG 2.0 and 2.1 A/AA tags. Automated checks cover a subset of accessibility requirements. Screen reader and manual keyboard testing remain separate.
+
+## Day 10 · Benchmark and privacy review
+
+With PostgreSQL running and the test credentials configured, run this from the project root.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\reconx.ps1 benchmark
+```
+
+The [benchmark](backend/src/test/java/in/reconx/AttemptBenchmark.java) generates 100,000 synthetic attempts in a temporary directory, imports three files into reconx_test.reconx_bench, checks every outcome and replays the batch. Flyway creates the benchmark schema. The test transaction rolls back. Reserve this schema for one benchmark at a time. The BENCH line reports elapsed seconds and sampled Java heap. See [Day 10 measurements](docs/DAY10.md) for exclusions.
+
+Only use synthetic data. Investigation downloads omit payment IDs from filenames, mask retrieval references, suppress free-form network reasons and exclude notes by default. Payment and event IDs remain in the JSON. API responses request no-store. Treat downloaded evidence as sensitive.

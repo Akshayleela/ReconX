@@ -1,4 +1,4 @@
-param([ValidateRange(1,99999)][int]$Count=10, [string]$Folder='synthetic-batch')
+param([ValidateRange(1,100000)][int]$Count=10, [string]$Folder='synthetic-batch')
 $ErrorActionPreference='Stop'
 New-Item -ItemType Directory -Path $Folder | Out-Null
 Copy-Item "$PSScriptRoot/fixtures/day2/coverage.properties" $Folder
