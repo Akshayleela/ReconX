@@ -1,8 +1,13 @@
+import {DemoBanner,useExpiry} from './Demo.jsx'
 import Analytics from './Analytics.jsx'
 import Reconciliation from './Reconciliation.jsx'
 import React, {useEffect, useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import './style.css'
+import {Landing,Guide,Glossary,Scenarios,destination} from './Showcase.jsx'
+import {Playground} from './Reporting.jsx'
+import Simulation from './Simulation.jsx'
+const demo=import.meta.env.MODE==='demo'
 
 const paths = {
   Reports:'M5 2h10l4 4v16H5zM9 17v-4m3 4V8m3 9v-6',
@@ -122,12 +127,24 @@ function Table({view,go,rev}) {
 }
 
 function App(){
-  const [view,setView]=useState('Overview'),[data,set]=useState(),[rev,refresh]=useState(0),[message,notify]=useState('')
+  useExpiry()
+  const [view,setView]=useState(demo?'Home':'Overview'),[data,set]=useState(),[rev,refresh]=useState(0),[message,notify]=useState('')
   const active=typeof view==='number'?'History':view
   const [selection,select]=useState({page:0})
   const [initial,focusBatch]=useState(null)
-  function go(v){notify('');focusBatch(null);setView(v)}
+  const [step,setStep]=useState(null)
+  function visit(v,payment,index=null){
+    notify('')
+    setStep(index)
+    focusBatch(payment?{payment}:null)
+    if(index===0)select({page:0})
+    setView(v)
+    window.scrollTo(0,0)
+  }
+  function tour(i){visit(...destination(i),i)}
+  function go(v){visit(v)}
   function open(id,filter,query){
+    setStep(null)
     focusBatch({id,filter,query})
     notify('')
     setView(['Review','Pending'].includes(filter)?'Exceptions':'Reconciliation')
@@ -138,24 +155,33 @@ function App(){
     fetch('/api/dashboard').then(r=>r.ok?r.json():Promise.reject()).then(d=>{if(live)set(d)}).catch(()=>{if(live)set(null)})
     return ()=>{live=false}
   },[rev])
-  return <div className="app">
+  if(demo&&view==='Home')return <Landing visit={visit} tour={tour}/>
+  return <div className={demo?'app showcase':'app'}>
     <aside><div className="brand"><svg width="34" height="34" viewBox="0 0 34 34"><path fill="#4be0c0" d="M0 4h10l9 13-9 13H0l9-13zM22 4h11l-9 12-5-7zM19 25l5-7 9 12H22z"/></svg>ReconX</div>
       <small>Workspace</small>
-      <nav>{['Overview','Reconciliation','Exceptions','ReversalGuard','Reports','Transactions','Imports','History'].map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
+      <nav>{['Overview','Reconciliation','Exceptions','ReversalGuard','Reports','Transactions','Imports','History'].filter(v=>v!=='Imports'||import.meta.env.MODE!=='demo').map(v=><button key={v} aria-current={active===v?'page':undefined} onClick={()=>go(v)}><Icon name={v}/>{v==='Imports'?'Import files':v==='History'?'Import history':v}</button>)}</nav>
+      {demo&&<div className="extraNav">
+        <button onClick={()=>go('Home')}>Home</button>
+        <button onClick={()=>tour(0)}>Guided tour</button>
+        <button onClick={()=>go('Scenarios')}>Banking scenarios</button>
+        <button onClick={()=>go('Playground')}>Verification playground</button>
+        <button onClick={()=>go('Simulation')}>Case simulation</button>
+      </div>}
       <footer>UPI · INR <br/>Synthetic data only</footer>
     </aside>
     <main><header className="line"><div>Workspace　/　<b>{active}</b></div><span>{data?'●  Connected':data===null?'Offline':'Connecting…'}</span></header>
-    <article>
-    <div className="line heading"><h1>{{Reports:'Financial exposure & reporting',Overview:'Payment overview',ReversalGuard:'ReversalGuard',Exceptions:'Investigation center',Reconciliation:'Three-way reconciliation',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
-      <div className="line"><button className="refresh" title="Refresh data" aria-label="Refresh data" onClick={()=>refresh(x=>x+1)}><Icon name="Refresh"/></button>
+    <article>{import.meta.env.MODE==='demo'&&<DemoBanner/>}
+    <div className="line heading"><h1>{{Scenarios:'Banking scenarios',Simulation:'Case simulation',Playground:'Verification playground',Reports:'Financial exposure & reporting',Overview:'Payment overview',ReversalGuard:'ReversalGuard',Exceptions:'Investigation center',Reconciliation:'Three-way reconciliation',Transactions:'Transactions',Imports:'Import files',History:'Import history'}[active]}</h1>
+      <div className="line">{demo&&<Glossary view={view}/>}<button className="refresh" title="Refresh data" aria-label="Refresh data" onClick={()=>refresh(x=>x+1)}><Icon name="Refresh"/></button>
       {active!=='Imports'&&data?.enabled&&<button className="primary" onClick={()=>go('Imports')}><Icon name="Imports"/>Import files</button>}</div>
     </div>
     {message&&<p role="status">{message}</p>}
     {data===null?<p role="alert">Dashboard unavailable. Start the updated Spring Boot server and refresh.</p>:data&&<>
       {view==='Overview'&&<><Analytics {...{rev,open,go,selection,select}}/><h2 className="allImports">Import operations · All files</h2><Metrics data={data}/></>}
-      {['Reconciliation','Exceptions','ReversalGuard','Reports'].includes(view)?<Reconciliation reporting={view==='Reports'} guard={view==='ReversalGuard'} enabled={data.enabled} key={view} exceptions={view==='Exceptions'} rev={rev} go={go} initial={initial}/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
+      {['Reconciliation','Exceptions','ReversalGuard','Reports'].includes(view)?<Reconciliation reporting={view==='Reports'} guard={view==='ReversalGuard'} enabled={data.enabled} key={[view,step,initial?.payment].join('-')} exceptions={view==='Exceptions'} rev={rev} go={go} initial={demo&&initial?.payment?{...initial,id:data.samples[initial.payment]}:initial}/>:demo&&view==='Scenarios'?<Scenarios visit={visit}/>:demo&&view==='Playground'?<Playground batch={data.samples['RG-1']}/>:demo&&view==='Simulation'?<Simulation/>:view==='Imports'?data.enabled?<Upload done={msg=>{select({page:0});go('Reconciliation');notify(msg);refresh(x=>x+1)}}/>:<p>Uploads are disabled. Start the local server with reconx.ps1 serve.</p>:<Table key={view} view={view} go={go} rev={rev}/>}
     </>}
     </article></main>
+    {demo&&step!==null&&<Guide index={step} tour={tour} exit={()=>setStep(null)}/>}
   </div>
 }
 createRoot(document.getElementById('root')).render(<App />)

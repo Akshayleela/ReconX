@@ -37,7 +37,7 @@ function Differences({diff}){
   </div>
 }
 
-function SourceFile({input,report}){
+function SourceFile({input,report,samples}){
   const picker=React.useRef(null)
   const original=React.useRef(null)
   const [result,setResult]=useState(null)
@@ -45,6 +45,9 @@ function SourceFile({input,report}){
     const file=event.target.files[0]
     if(!file)return
     event.target.value=''
+    await compare(file,baseline)
+  }
+  async function compare(file,baseline=false){
     setResult({busy:true})
     let next=baseline?result:{}
     try{
@@ -72,6 +75,11 @@ function SourceFile({input,report}){
     </div>
     {date(input.start)} – {date(input.end)} IST
     <div>Stored SHA-256 <code>{input.sha256}</code></div>
+    {samples&&<div className="samples">{samples.map(([name,label,expected,text])=>
+      <div key={name}><h3>{label}</h3><p>{expected}</p>
+        <button disabled={result?.busy} onClick={()=>compare(new File([text],name+'.csv'))}>Try sample</button>
+        <button onClick={()=>download(name+'.csv',text,'text/csv')}>Download</button>
+      </div>)}</div>}
     <div role="status">
       {result?.busy&&'Checking file…'}
       {result?.error&&<>Comparison unavailable. {result.error}</>}
@@ -87,6 +95,35 @@ function SourceFile({input,report}){
     </div>
     {result?.diff&&<Differences diff={result.diff}/>}
   </div>
+}
+
+export function Playground({batch}){
+  const [data,set]=useState()
+  useEffect(()=>{
+    const ctl=new AbortController()
+    Promise.all(['sample-ledger','reconciliation/'+batch].map(async key=>{
+      const res=await fetch('/api/'+key,{signal:ctl.signal})
+      if(!res.ok)throw Error()
+      return res.json()
+    })).then(set).catch(()=>{if(!ctl.signal.aborted)set(false)})
+    return ()=>ctl.abort()
+  },[batch])
+  if(!data)return <p>{data===false?'Sample unavailable. Reload to retry.':'Loading sample ledger…'}</p>
+  const [csv,report]=data
+  const lines=csv.trimEnd().split(/\r?\n/)
+  const samples=[
+    ['original','Original ledger','Exact fingerprint match',csv],
+    ['format','Extra blank line','Different bytes, same transactions',csv+'\n'],
+    ['amount','Modified debit','GL71 changes from ₹250 to ₹500',csv.replace(',25000,',',50000,')],
+    ['excel','Excel sample','Reference 00701 becomes 701',csv.replace(',00701,',',701,')],
+    ['missing','Missing debit','GL71 is missing',[lines[0],...lines.slice(2)].join('\n')],
+    ['duplicate','Duplicate debit','One extra occurrence of GL71',[...lines,lines[1]].join('\n')]
+  ]
+  return <section className="reports">
+    <h2>Can you spot a changed payment?</h2>
+    <p>Try a sample directly, or download it and select Verify Evidence. Compare the raw SHA-256 fingerprint and transaction fields below. Files stay in this browser.</p>
+    <SourceFile input={report.inputs.find(i=>i.source==='ledger')} report={report} samples={samples}/>
+  </section>
 }
 
 function download(name,content,type){
@@ -135,8 +172,8 @@ function Investigation({report,batch,payment,enabled}){
   </>
 }
 
-export default function Reporting({report,batch,enabled}){
-  const [chosen,choose]=useState('')
+export default function Reporting({report,batch,enabled,initial}){
+  const [chosen,choose]=useState(initial?.payment||'')
   if(!report.inputs.every(i=>i.sha256)||!report.reversals)return <p role="alert">Restart the Day 8 API to enable reporting.</p>
   let s
   try{s=summarize(report)}catch{return <p role="alert">Unable to verify batch totals. Downloads blocked.</p>}
@@ -158,7 +195,7 @@ export default function Reporting({report,batch,enabled}){
       </table></div>
     </section>
     {payment&&<section className="reports">
-      <div className="line"><h2>Investigation report</h2>
+      <div className="line"><h2 id="investigation-title">Investigation report</h2>
         <select aria-label="Report payment" value={payment} onChange={e=>choose(e.target.value)}>
           {ids.map(id=><option key={id}>{id}</option>)}</select></div>
       <Investigation key={payment} {...{payment,report,batch,enabled}}/>

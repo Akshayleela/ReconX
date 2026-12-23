@@ -1,4 +1,5 @@
 import React from 'react'
+import {Practice} from './Demo.jsx'
 import {group,chronological} from './queue.js'
 
 export const titles={
@@ -25,7 +26,7 @@ export function Evidence({id,item,inputs,version,close}){
   const compare=(values,agreement,difference)=>values.size>1?difference:
     sourceCount===0?'Unavailable':sourceCount===1?'One source':agreement+' · '+sourceCount+'/3 sources'
   return <section className="evidence">
-    <div className="line"><h2>{id}　<Badge status={item.status}/></h2><button onClick={close}>Close ×</button></div>
+    <div className="line"><h2>{id}　<Badge status={item.status}/></h2>{close&&<button onClick={close}>Close ×</button>}</div>
     <p>{item.reason}　·　Rule {version}</p>
     <div className="caseSummary">
       <div>Principal to investigate<b>{money(item.reviewPaise)}</b></div>
@@ -63,6 +64,7 @@ export function Evidence({id,item,inputs,version,close}){
         <b>{money(e.amount)}</b>
       </li>)}</ol>
     {timed.length!==ordered.length&&<p>Rejected rows have no verified timestamp and appear only in the source evidence.</p>}
+    {import.meta.env.MODE==='demo'&&close&&<Practice key={id} payment={id}/>}
   </section>
 }
 

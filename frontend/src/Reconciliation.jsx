@@ -9,7 +9,7 @@ function Results({report,initial,batch,enabled}){
   const [filter,setFilter]=useState(initial?.filter||'All')
   const [query,setQuery]=useState(initial?.query||'')
   const [page,setPage]=useState(0)
-  const [selected,select]=useState('')
+  const [selected,select]=useState(initial?.payment||'')
   const entries=Object.entries(report.cases)
   const filters=['All','Review','Pending','Cleared']
   const counts={All:entries.length,Review:0,Pending:0,Cleared:0}

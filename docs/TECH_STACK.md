@@ -50,3 +50,11 @@ Scope all business keys and reads by workspace. Use database BIGINT and Java lon
 The payment_batches view links accepted and identifiable rejected rows to snapshots. The case_history table stores one row per action. The application appends revisions and derives current state from the last action. A local database lock serializes decisions with snapshot publication. Commands include the revision and evidence batch to prevent stale decisions. Shared report evaluation keeps the workflow separate from the RX-1.1 rules.
 
 A new latest snapshot reopens a closed case when it has a review finding and changes the finding, quantified amount or non-intermediate evidence identity relative to the closing batch. Reordered lines and changes to file numbers alone do not count. Pending and cleared outcomes do not trigger reopening. Reports are per-batch snapshots, so include all relevant evidence in a later report. Large-scale concurrency and tamper-resistant audit storage are outside this local design.
+
+## Day 11 delivery
+
+The public demo runs on Sites using a read-only Worker serving a Vite demo build and precomputed Spring API responses. The Worker issues a new random session ID per document. Practice notes live only in the browser tab, keyed by session and payment. Reset and expiry reload the page. No note, login, import or case-write service exists on the public host. The local Node launcher uses the same Worker module. The full Java release bundles the regular React client using the Maven release profile and uses PostgreSQL.
+
+## Day 11.5 walkthrough
+
+The Vite demo mode bundles Manrope, Space Grotesk and Lucide icons locally. Demo routes map payment IDs to snapshot IDs at build time. The exporter builds a separate case exercise from fixtures/day6/initial and fixtures/day6/late only after freezing the dashboard data. The Worker has no mutation endpoints. The browser simulates the decision trail, checks source files locally and clears practice state on reload or expiry. Regular Spring mode continues to open on the operations dashboard.

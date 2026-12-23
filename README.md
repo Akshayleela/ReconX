@@ -4,7 +4,15 @@
 
 ReconX is a proposed investigation workspace for a bank’s payment operations team. It compares a core banking ledger, a payment switch log and a network transaction report. An analyst can follow a flagged payment back to individual source rows, document a decision and see what changes when a late report arrives.
 
-**Day 10 of 12** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+[Open the live synthetic demo](https://reconx-upi-demo.starrybike32.chatgpt.site) · **Day 11.5** — The dashboard reconciles linked batches of synthetic ledger, switch and network events.
+
+### Three-minute walkthrough
+
+1. Choose **Take guided tour**. Compare two ₹250 debits against one confirmed credit in RX-7, then inspect the overdue transfer RG-1. Download the investigation JSON.
+2. In **Verification playground**, try the Excel sample and the modified debit. Both fingerprints change. Only the second edit changes the amount.
+3. In **Case simulation**, start CASE-601, add a note, dismiss or resolve with a reason, then introduce late evidence. Review the reopened case and its decision history.
+
+The public demo and packaged Node demo use precomputed synthetic reports. Practice actions are simulated in tab memory and cleared on reset, reload or expiry. The full local Spring application supports persistent work and actual file imports.
 
 ## Run locally on Windows
 
@@ -111,7 +119,7 @@ The dashboard will separate disputed principal, possible delay compensation and 
 | [Codex evidence log](evidence/README.md) | Lifecycle artifacts, model choices and evidence still needed |
 | [Contributor instructions](AGENTS.md) | Engineering and data handling rules |
 
-The proposed public demo uses preloaded scenarios. The local serve command enables browser imports. Leave reconx.upload disabled in hosted environments. No banking credentials, payment initiation, automated refunds or live NPCI integration are planned.
+The public demo uses precomputed scenarios with tab-local practice notes. The local serve command enables browser imports. Leave reconx.upload disabled in hosted environments. No banking credentials, payment initiation, automated refunds or live NPCI integration are planned.
 ## Day 8 · Financial exposure and reporting
 
 Open Reports and select one batch. Download CSV for counts by finding and the batch total. Amounts are integer INR paise. Import monetary columns as text in spreadsheet software to preserve large values. Blank amounts mean unquantified or inapplicable. The total includes only quantified principal. Never add the separate delay estimate to principal or sum overlapping batches.
@@ -163,3 +171,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\reconx.ps1 benchmark
 The [benchmark](backend/src/test/java/in/reconx/AttemptBenchmark.java) generates 100,000 synthetic attempts in a temporary directory, imports three files into reconx_test.reconx_bench, checks every outcome and replays the batch. Flyway creates the benchmark schema. The test transaction rolls back. Reserve this schema for one benchmark at a time. The BENCH line reports elapsed seconds and sampled Java heap. See [Day 10 measurements](docs/DAY10.md) for exclusions.
 
 Only use synthetic data. Investigation downloads omit payment IDs from filenames, mask retrieval references, suppress free-form network reasons and exclude notes by default. Payment and event IDs remain in the JSON. API responses request no-store. Treat downloaded evidence as sensitive.
+
+## Day 11 · Demo and runnable package
+
+The [release guide](release/README.md) covers both launch options. From an extracted ZIP, run `node start-demo.mjs` with Node 24 or newer for the standalone demo. For the full local product, run the embedded React and Spring Boot JAR with Java 21 and a dedicated PostgreSQL database. Keep synthetic inputs separate from real records.
+
+To build and test the ZIP on Windows, first install the locked frontend dependencies and configure reconx_test as above. Stop any development process using backend/target before packaging. From the project root run
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release\package.ps1
+$env:RECONX_BROWSER = 'msedge'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release\verify.ps1
+```
+
+Packaging writes releases/ReconX-0.1.0.zip and a SHA-256 sidecar. Verification checks that digest, extracts a new copy under .tools, starts both servers on loopback ports 14174 and 18081 and exercises the extracted files in Edge. The reconx_release schema retains its synthetic sample for repeat checks. The reconx_demo_export schema must remain empty. Its generator imports only fixtures/day3 and fixtures/day7 in a rollback-only transaction. Neither schema uses the development database. Generated archives stay outside source control.

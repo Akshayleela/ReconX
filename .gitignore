@@ -5,6 +5,8 @@ node_modules/
 frontend/test-results/
 frontend/playwright-report/
 dist/
+frontend/dist-demo/
+/releases/
 target/
 *.log
 .idea/

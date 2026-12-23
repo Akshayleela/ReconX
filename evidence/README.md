@@ -9,9 +9,9 @@ This index is a working record. The workshop brief supplied here names Understan
 | 3 Design | [Architecture and decisions](../docs/TECH_STACK.md) | Screen sketches and usability feedback |
 | 4 Plan | [Weekly milestones](../docs/BLUEPRINT.md) | Issues linked to commits |
 | 5 Build | [Sample API](../backend/src/main/java/in/reconx/SampleController.java) and [React view](../frontend/src/main.jsx) | Reviewed diffs and decision notes |
-| 6 Test | [PostgreSQL API test](../backend/src/test/java/in/reconx/SampleTest.java) | Failing examples, fixes and benchmark report |
-| 7 Deploy | Pending | Public URL or release tag and clean-start recording |
-| 8 Automate | Pending | CI run links and a regression caught by automation |
+| 6 Test | [Benchmark](../docs/DAY10.md) and [investigation tests](../frontend/test/verify.test.js) | Independent user validation |
+| 7 Deploy | [Live demo](https://reconx-upi-demo.starrybike32.chatgpt.site) and [release checks](../frontend/release-tests/package.spec.js) | Release tag and clean-start recording |
+| 8 Automate | [CI workflow](../.github/workflows/checks.yml), [run history](https://github.com/Akshayleela/ReconX/actions) and Day 9 contrast regression below | Final submission run link |
 
 ## Session log
 
@@ -97,3 +97,15 @@ The local reconx.ps1 check run passed eight Maven tests, eleven Node tests, a Vi
 Codex (GPT-6 per session description, effort unavailable) measured [100,000 synthetic attempts](../docs/DAY10.md) using a rollback-only transaction in reconx_test.reconx_bench. Per-row inserts missed the 60-second goal at 64.383 seconds. Batching 512 rows reduced total elapsed time to 23.512 and 23.017 seconds. Peak sampled heap was 363, 334 and 341 MiB respectively. The baseline overlapped a dashboard regression test. Full machine load was uncontrolled. The standalone PowerShell generator also now permits 100,000 attempts.
 
 The privacy tests first exposed a missing no-store header and free-form network data in JSON. Added a response filter, explicit event and audit fields, network reason redaction and a neutral download name. Checked conflicting and repeated records spanning a chunk boundary, disabled imports and case access in read-only mode, and the filename in Edge. The full check passed 10 Maven tests, 12 Node tests, Vite build and the Edge scenario including seven axe scans. The running preview returned HTTP 200 and no-store through Vite. No production records were used.
+
+## Day 11 · Deployment and release checks
+
+Codex (GPT-6 per session description, effort unavailable) delivered [the public demo](https://reconx-upi-demo.starrybike32.chatgpt.site) via a separate approved Sites deployment copy. The release exporter verified an empty test schema, ran two synthetic fixture batches through Spring and rolled back. The demo contains 17 payments and no development database connection. Sites reported deployment success and public access. A signed-out Edge context received HTTP 200, loaded both scenarios and opened RG-1 with practice notes.
+
+Ten backend tests, one export test and twelve Node tests passed. The [release suite](../frontend/release-tests/package.spec.js) passed twice from fresh extractions. It covered note isolation in separate browser contexts, reset, simulated expiry, disabled uploads and case API, overview accessibility, JAR startup, packaged import, ₹1,250 principal and ₹400 estimated compensation. Windows Edge was tested. Other operating systems remain unverified. The tested ReconX-0.1.0.zip SHA-256 was 016FDCA578A3C7E5D70416C7E8E88C0C00855273D74F3F057CDBF9FEDE144E3B.
+
+## Day 11.5 · Judge walkthrough
+
+Codex (GPT-6 per session description, effort unavailable) built a dark landing page, seven guided stops, direct scenario navigation, glossary and six downloadable ledger variants. The playground calls the same comparison code as Reports. The exercise uses two Spring-generated CASE-601 reports and a simulated decision history scoped to the current document. Its late network event is kept outside the 17 dashboard payments.
+
+The first mobile browser run could not select the Decision dropdown by exact label. The accessibility tree identified the combobox by name. The revised role-based locator passed both closure paths. Four release tests passed from the extracted ZIP, including desktop tour, mobile scenarios, original and modified evidence, session isolation, reset, expiry and JAR import. Twelve Node tests, ten backend tests, one export test and the original Edge workspace workflow passed. The Day 11.5 ZIP supersedes the earlier package. SHA-256 is 91A87B96061E3FDB440D7F0AA447906158AFF6A66CD8C5850925139877C71659.

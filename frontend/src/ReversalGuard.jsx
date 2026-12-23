@@ -10,9 +10,9 @@ const order=Object.keys(labels)
 const day=d=>d?new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',
   {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'—'
 
-export default function ReversalGuard({report,batch,enabled}){
+export default function ReversalGuard({report,batch,enabled,initial}){
   const [status,filter]=useState('')
-  const [selected,select]=useState('')
+  const [selected,select]=useState(initial?.payment||'')
   const [page,turn]=useState(0)
   if(!report.reversals)return <p role="alert">Restart the backend with the Day 7 build.</p>
   const all=Object.entries(report.reversals)
